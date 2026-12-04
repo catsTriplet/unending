@@ -1,4 +1,4 @@
-export type ItemKind = "food" | "cosmetic" | "medicine" | "appliance";
+export type ItemKind = "food" | "cosmetic" | "medicine" | "appliance" | "reminder";
 
 /** Days before expiry. 0 means the expiry day itself. */
 export type LeadDays = 0 | 3 | 7;
@@ -32,6 +32,12 @@ export interface Item {
   purchaseDate: string | null;
   warrantyMonths: number | null;
   warrantyEndDate: string | null;
+  /** Plain reminder due date. */
+  reminderDate: string | null;
+  /** Optional clock time for a plain reminder, HH:mm. */
+  reminderTime: string | null;
+  /** Set when a plain reminder is marked done or closed. */
+  closedAt: string | null;
   doseAmount: number | null;
   doseUnit: string | null;
   timeSlots: string[];

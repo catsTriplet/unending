@@ -29,6 +29,7 @@ export function computeExpiry(item: Pick<
   | "purchaseDate"
   | "warrantyMonths"
   | "warrantyEndDate"
+  | "reminderDate"
 >): ExpiryBreakdown {
   switch (item.kind) {
     case "food": {
@@ -64,5 +65,7 @@ export function computeExpiry(item: Pick<
           : null;
       return finish(earlierDate(period, item.warrantyEndDate), item.expiryOverride, period, item.warrantyEndDate);
     }
+    case "reminder":
+      return finish(item.reminderDate, item.expiryOverride, null, item.reminderDate);
   }
 }

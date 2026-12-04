@@ -31,7 +31,8 @@ export function normalizeLeads(leads: readonly LeadDays[]): LeadDays[] {
   return [...new Set(unique)].sort((a, b) => b - a);
 }
 
-export function eventTitle(item: Pick<Item, "name" | "doseAmount" | "doseUnit">, kind: CalendarEvent["kind"]): string {
+export function eventTitle(item: Pick<Item, "name" | "kind" | "doseAmount" | "doseUnit">, kind: CalendarEvent["kind"]): string {
+  if (kind === "expiry" && item.kind === "reminder") return `未央：${item.name} 提醒`;
   if (kind === "expiry") return `未央：${item.name} 到期`;
   if (kind === "stock") return `未央：${item.name} 库存预计用完`;
   return `未央：${item.name} 服药 ${formatDose(item.doseAmount ?? 0)}${item.doseUnit ?? ""}`;
@@ -63,13 +64,15 @@ function makeEvent(
  * Lead dates before today are omitted. Dose window is today through today+13.
  */
 export function generateEvents(item: Item, today: string, nowTime: string): CalendarEvent[] {
+  if (item.closedAt) return [];
   const events: CalendarEvent[] = [];
   const expiry = computeExpiry(item).effective;
   if (expiry) {
     for (const lead of normalizeLeads(item.reminderLeads)) {
       const date = addCalendarDays(expiry, -lead);
       if (date < today) continue;
-      events.push(makeEvent(item, "expiry", date, EXPIRY_EVENT_TIME, 30));
+      const time = item.kind === "reminder" && lead === 0 && item.reminderTime ? item.reminderTime : EXPIRY_EVENT_TIME;
+      events.push(makeEvent(item, "expiry", date, time, 30));
     }
   }
 
@@ -129,6 +132,9 @@ export function calendarFingerprint(item: Item, today: string): string {
     doseUnit: item.doseUnit,
     slots: uniqueTimeSlots(item.timeSlots),
     expectedEmpty: stock.expectedEmptyDate,
+    reminderDate: item.reminderDate,
+    reminderTime: item.reminderTime,
+    closed: Boolean(item.closedAt),
   });
 }
 

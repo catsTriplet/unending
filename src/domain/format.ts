@@ -18,6 +18,12 @@ export function expiryPhrase(expiry: string | null, today: string): string {
 }
 
 export function explainExpiry(item: Item): string {
+  if (item.kind === "reminder") {
+    const when = computeExpiry(item).effective;
+    if (!when) return "填一个日期，到那天会提醒你。";
+    const clock = item.reminderTime ? ` ${item.reminderTime}` : "";
+    return `提醒日是 ${formatChineseDate(when)}${clock}。`;
+  }
   const breakdown = computeExpiry(item);
   if (!breakdown.computed && !breakdown.effective) return "还没有算出到期日。填开封时间或包装上的日期后，这里会显示具体哪一天。";
   const pieces: string[] = [];

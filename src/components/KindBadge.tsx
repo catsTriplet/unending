@@ -7,6 +7,7 @@ const TONE: Record<ItemKind, string> = {
   cosmetic: "bg-rose-400/15 text-rose-200",
   medicine: "bg-sky-300/15 text-sky-100",
   appliance: "bg-stone-300/15 text-stone-200",
+  reminder: "bg-primary/15 text-primary",
 };
 
 export function KindBadge({ kind }: { kind: ItemKind }) {

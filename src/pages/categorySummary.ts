@@ -1,7 +1,7 @@
 import { computeExpiry, formatChineseDate, homeGroups, kindLabel, kindShortLabel } from "@/domain";
 import type { Item, ItemKind } from "@/domain";
 
-export const CATEGORY_ORDER: ItemKind[] = ["food", "cosmetic", "medicine", "appliance"];
+export const CATEGORY_ORDER: ItemKind[] = ["food", "cosmetic", "medicine", "appliance", "reminder"];
 
 export function summarizeCategory(items: readonly Item[], kind: ItemKind, today: string) {
   const own = items.filter((item) => item.kind === kind);

@@ -7,6 +7,7 @@ import { DetailPage } from "@/pages/DetailPage";
 import { EditPage } from "@/pages/EditPage";
 import { HomePage } from "@/pages/HomePage";
 import { ListPage } from "@/pages/ListPage";
+import { ReminderPage } from "@/pages/ReminderPage";
 import { AboutNotePage, CalendarNotePage, MinePage } from "@/pages/MinePage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
@@ -18,6 +19,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/categories/reminder" element={<ReminderPage />} />
           <Route path="/categories/:kind" element={<ListPage scope="category" />} />
           <Route path="/me" element={<MinePage />} />
           <Route path="/me/settings" element={<SettingsPage />} />

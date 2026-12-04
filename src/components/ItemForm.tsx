@@ -98,23 +98,34 @@ export function ItemForm({
   return (
     <form className="grid gap-4" onSubmit={submit}>
       <Section title="是什么">
-        <Field label="名称">
+        <Field label={draft.kind === "reminder" ? "标题" : "名称"}>
           <Input
             className={inputClass}
             value={draft.name}
             autoFocus
-            placeholder="例如：开封的牛奶、维生素C、吹风机"
+            placeholder={draft.kind === "reminder" ? "例如：交电费、取快递" : "例如：开封的牛奶、维生素C、吹风机"}
             onChange={(event) => onChange({ ...draft, name: event.target.value })}
           />
         </Field>
         <div className="grid grid-cols-2 gap-2">
-          {(["food", "cosmetic", "medicine", "appliance"] as ItemKind[]).map((kind) => (
+          {(["food", "cosmetic", "medicine", "appliance", "reminder"] as ItemKind[]).map((kind) => (
             <Choice key={kind} active={draft.kind === kind} onClick={() => onChange({ ...draft, kind })}>
               {kindLabel(kind)}
             </Choice>
           ))}
         </div>
       </Section>
+
+      {draft.kind === "reminder" ? (
+        <Section title="什么时候提醒" hint="填一个日期。时间可以不填，不填就在当天上午 9 点。">
+          <Field label="日期">
+            <Input className={inputClass} type="date" value={draft.reminderDate ?? ""} onChange={(event) => onChange({ ...draft, reminderDate: event.target.value || null })} />
+          </Field>
+          <Field label="时间（可选）">
+            <Input className={inputClass} type="time" value={draft.reminderTime ?? ""} onChange={(event) => onChange({ ...draft, reminderTime: event.target.value ? event.target.value.slice(0, 5) : null })} />
+          </Field>
+        </Section>
+      ) : null}
 
       {draft.kind === "food" ? (
         <Section title="什么时候到期" hint="开封天数和包装日期可以只填一个。两个都填时，用较早的那天。">
@@ -240,9 +251,9 @@ export function ItemForm({
       <section className="border-y border-border/80 px-1 py-4">
         <p className="text-sm text-muted-foreground">算出来的日期</p>
         <p className="mt-1 text-2xl font-semibold tracking-tight">
-          {expiry.effective ? formatChineseDate(expiry.effective) : "还没有到期日"}
+          {expiry.effective ? formatChineseDate(expiry.effective) : draft.kind === "reminder" ? "还没有提醒日" : "还没有到期日"}
         </p>
-        <p className="mt-1 text-sm">{expiry.effective ? expiryPhrase(expiry.effective, today) : "填好上面的日期后，这里会变成具体的一天。"}</p>
+        <p className="mt-1 text-sm">{expiry.effective ? expiryPhrase(expiry.effective, today) : draft.kind === "reminder" ? "填一个日期，到那天会提醒你。" : "填好上面的日期后，这里会变成具体的一天。"}</p>
         {expiry.effective ? <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{explainExpiry(draft)}</p> : null}
         {stockTextExplain ? <p className="mt-2 text-sm leading-relaxed">{stockTextExplain}</p> : null}
         <div className="mt-3">
@@ -362,7 +373,7 @@ export function ItemForm({
         <Field label="备注">
           <Textarea value={draft.notes} placeholder="只写给你自己看的话" onChange={(event) => onChange({ ...draft, notes: event.target.value })} />
         </Field>
-        <PhotoField photoId={draft.photoId} onChange={(photoId) => onChange({ ...draft, photoId })} />
+        {draft.kind === "reminder" ? null : <PhotoField photoId={draft.photoId} onChange={(photoId) => onChange({ ...draft, photoId })} />}
       </Section>
 
       {calendarWarning ? (

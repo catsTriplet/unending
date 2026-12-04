@@ -409,6 +409,38 @@ describe("home groups and calendar prompt", () => {
   });
 });
 
+describe("plain reminders", () => {
+  it("uses the chosen date, and the chosen time only on the day itself", () => {
+    const note = item("reminder", {
+      name: "交电费",
+      reminderDate: "2026-06-10",
+      reminderTime: "18:30",
+      reminderLeads: [3, 0],
+    });
+    expect(computeExpiry(note).effective).toBe("2026-06-10");
+    const events = generateEvents(note, "2026-06-01", "08:00").filter((event) => event.kind === "expiry");
+    expect(events.map((event) => `${event.date} ${event.time}`)).toEqual(["2026-06-07 09:00", "2026-06-10 18:30"]);
+    expect(events[1]?.title).toBe("未央：交电费 提醒");
+  });
+
+  it("drops a closed reminder from home groups and from new calendar events", () => {
+    const note = item("reminder", {
+      name: "交电费",
+      reminderDate: "2026-06-03",
+      closedAt: "2026-06-01T00:00:00.000Z",
+    });
+    const groups = homeGroups([note], "2026-06-01");
+    expect(groups.upcoming).toHaveLength(0);
+    expect(groups.overdue).toHaveLength(0);
+    expect(generateEvents(note, "2026-06-01", "08:00")).toHaveLength(0);
+  });
+
+  it("puts an overdue plain reminder with the other overdue items", () => {
+    const note = item("reminder", { name: "回电话", reminderDate: "2026-05-01" });
+    expect(homeGroups([note], TODAY).overdue.map((card) => card.item.id)).toEqual([note.id]);
+  });
+});
+
 describe("domain boundaries", () => {
   it("does not depend on WeChat, storage, or browser calendar APIs", () => {
     const dir = dirname(fileURLToPath(import.meta.url));

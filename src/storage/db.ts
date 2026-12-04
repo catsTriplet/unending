@@ -40,7 +40,7 @@ export function getSnapshot(): Snapshot {
 }
 
 function isKind(value: unknown): value is ItemKind {
-  return value === "food" || value === "cosmetic" || value === "medicine" || value === "appliance";
+  return value === "food" || value === "cosmetic" || value === "medicine" || value === "appliance" || value === "reminder";
 }
 
 function isLead(value: unknown): value is LeadDays {
@@ -65,6 +65,9 @@ function normalizeItem(raw: unknown): Item | null {
     checkIns: Array.isArray(value.checkIns) ? value.checkIns.filter(isCheckIn) : [],
     lowStockMode: value.lowStockMode === "remainingTimes" ? "remainingTimes" : "doseDays",
     lowStockThreshold: typeof value.lowStockThreshold === "number" ? value.lowStockThreshold : 3,
+    reminderDate: typeof value.reminderDate === "string" ? value.reminderDate : null,
+    reminderTime: typeof value.reminderTime === "string" ? value.reminderTime : null,
+    closedAt: typeof value.closedAt === "string" ? value.closedAt : null,
   };
 }
 
@@ -151,6 +154,16 @@ export function performCheckIn(id: string, slot: string, today: string, nowIso: 
     });
   }
   return result;
+}
+
+export function setReminderClosed(id: string, closed: boolean, nowIso: string) {
+  const current = snapshot.items.find((item) => item.id === id);
+  if (!current || current.kind !== "reminder") return;
+  const next = { ...current, closedAt: closed ? nowIso : null, updatedAt: nowIso };
+  emit({
+    ...snapshot,
+    items: snapshot.items.map((item) => (item.id === id ? next : item)),
+  });
 }
 
 export function clearRecords() {

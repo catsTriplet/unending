@@ -50,6 +50,7 @@ export function homeGroups(items: readonly Item[], today: string): HomeGroups {
   const upcomingEnd = addCalendarDays(today, 7);
 
   for (const item of items) {
+    if (item.closedAt) continue;
     const expiry = computeExpiry(item).effective;
     const built = card(item, today);
     if (expiry && expiry < today) overdue.push(built);

@@ -1,22 +1,16 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   calendarPrompt,
   expiryPhrase,
   formatDose,
-  generateEvents,
   homeGroups,
   kindShortLabel,
-  pendingEvents,
   stockSnapshot,
-  toExportKey,
 } from "@/domain";
-import type { CalendarEvent, HomeCard, TodayDose } from "@/domain";
+import type { HomeCard, TodayDose } from "@/domain";
 import { useNow } from "@/clock";
-import { downloadIcs } from "@/reminders/download";
 import { useDb } from "@/state/hooks";
-import { markRewrite, performCheckIn, performUndo, recordWritten } from "@/storage/db";
-import { ExportDialog } from "@/components/ExportDialog";
+import { performCheckIn, performUndo } from "@/storage/db";
 import { useToast } from "@/components/toast";
 import { CATEGORY_ORDER, summarizeCategory } from "./categorySummary";
 
@@ -26,21 +20,9 @@ export function HomePage() {
   const toast = useToast();
   const groups = homeGroups(db.items, today);
   const prompt = calendarPrompt(db.items, db.exports, today, time, db.rewriteIds);
-  const [queue, setQueue] = useState<CalendarEvent[]>([]);
-  const [exportOpen, setExportOpen] = useState(false);
   const hasItems = db.items.length > 0;
   const anyGroup = groups.overdue.length + groups.todayDoses.length + groups.upcoming.length + groups.lowStock.length > 0;
   const summaries = CATEGORY_ORDER.map((kind) => summarizeCategory(db.items, kind, today));
-
-  function openExport() {
-    const events = db.items.flatMap((item) => pendingEvents(generateEvents(item, today, time), db.exports));
-    if (events.length === 0) {
-      toast("没有新的提醒需要导出");
-      return;
-    }
-    setQueue(events);
-    setExportOpen(true);
-  }
 
   return (
     <div>
@@ -66,7 +48,7 @@ export function HomePage() {
         </section>
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-4 gap-2">
+          <div className="mb-6 grid grid-cols-5 gap-1.5">
             {summaries.map((summary) => (
               <Link key={summary.kind} to={`/categories/${summary.kind}`} className="rounded-2xl bg-card px-2 py-3 text-center">
                 <p className="text-lg tabular-nums leading-none text-primary">{summary.count}</p>
@@ -76,12 +58,10 @@ export function HomePage() {
           </div>
 
           {prompt ? (
-            <button type="button" onClick={openExport} className="mb-6 flex w-full items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5 text-left">
-              <span className="text-sm">
-                {prompt === "renew" ? "服药提醒的 14 天快写完了" : "还有提醒没写进日历"}
-              </span>
-              <span className="shrink-0 text-sm text-primary">{prompt === "renew" ? "续写" : "补写"}</span>
-            </button>
+            <Link to="/categories/reminder" className="mb-6 flex w-full items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5">
+              <span className="text-sm">还有日历没写完</span>
+              <span className="shrink-0 text-sm text-primary">去提醒</span>
+            </Link>
           ) : null}
 
           {!anyGroup ? <p className="text-sm leading-relaxed text-muted-foreground">这几天没有要处理的到期、服药或库存。</p> : null}
@@ -149,29 +129,6 @@ export function HomePage() {
           ) : null}
         </>
       )}
-
-      <ExportDialog
-        open={exportOpen}
-        title={prompt === "renew" ? "续写日历" : "补写日历"}
-        events={queue}
-        calendarWarning={db.exports.length > 0}
-        onConfirm={() => {
-          try {
-            downloadIcs(queue, `未央-${today}.ics`);
-            recordWritten(queue.map(toExportKey), today, time);
-            toast(`已下载 ${queue.length} 条日历事件`);
-          } catch {
-            for (const event of queue) markRewrite(event.itemId);
-            toast("导出没有完成，可以再试一次");
-          }
-          setExportOpen(false);
-        }}
-        onSkip={() => {
-          for (const event of queue) markRewrite(event.itemId);
-          setExportOpen(false);
-          toast("先不导出。首页会留着补写");
-        }}
-      />
     </div>
   );
 }

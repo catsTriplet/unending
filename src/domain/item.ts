@@ -22,6 +22,9 @@ export function createEmptyItem(kind: ItemKind, id: string, nowIso: string): Ite
     purchaseDate: null,
     warrantyMonths: null,
     warrantyEndDate: null,
+    reminderDate: null,
+    reminderTime: null,
+    closedAt: null,
     doseAmount: null,
     doseUnit: null,
     timeSlots: [],
@@ -44,6 +47,8 @@ export function kindLabel(kind: ItemKind): string {
       return "药品";
     case "appliance":
       return "家电保修";
+    case "reminder":
+      return "提醒";
   }
 }
 
@@ -57,5 +62,7 @@ export function kindShortLabel(kind: ItemKind): string {
       return "药品";
     case "appliance":
       return "家电";
+    case "reminder":
+      return "提醒";
   }
 }

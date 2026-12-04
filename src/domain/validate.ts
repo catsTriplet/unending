@@ -16,7 +16,7 @@ function badDate(value: string | null, label: string): string | null {
 }
 
 export function validateItem(item: Item): string | null {
-  if (!item.name.trim()) return "请填写名称";
+  if (!item.name.trim()) return item.kind === "reminder" ? "请填写标题" : "请填写名称";
   const dateError =
     badDate(item.openedDate, "开封日") ||
     badDate(item.packExpiryDate, "包装日期") ||
@@ -24,8 +24,11 @@ export function validateItem(item: Item): string | null {
     badDate(item.typedExpiryDate, "到期日") ||
     badDate(item.purchaseDate, "购买日") ||
     badDate(item.warrantyEndDate, "保修截止日") ||
-    badDate(item.expiryOverride, "自定到期日");
+    badDate(item.expiryOverride, "自定到期日") ||
+    badDate(item.reminderDate, "提醒日期");
   if (dateError) return dateError;
+  if (item.kind === "reminder" && !item.reminderDate) return "请填写日期";
+  if (item.reminderTime && !isValidTime(item.reminderTime)) return "时间格式应为 08:00";
 
   const daysError = badNumber(item.openedPlusDays, "开封后天数", true);
   if (daysError) return daysError;

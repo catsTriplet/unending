@@ -33,6 +33,7 @@ const KINDS: { kind: ItemKind; text: string }[] = [
   { kind: "cosmetic", text: "开封后按月计算，或未开封期限" },
   { kind: "medicine", text: "到期日、你自己的服药时间和剩余库存" },
   { kind: "appliance", text: "购买后的保修月数，或保修截止日" },
+  { kind: "reminder", text: "一个日期，到了再提醒你" },
 ];
 
 export function EditPage() {
@@ -45,7 +46,19 @@ export function EditPage() {
   const [baseline] = useState<Item | null>(() => (existing ? structuredClone(existing) : null));
   const [pendingItem, setPendingItem] = useState<Item | null>(null);
   const [pendingMode, setPendingMode] = useState<"save" | "export">("save");
-  const [draft, setDraft] = useState<Item | null>(() => (existing ? structuredClone(existing) : null));
+  const [draft, setDraft] = useState<Item | null>(() => {
+    if (existing) return structuredClone(existing);
+    const kind = new URLSearchParams(window.location.search).get("kind");
+    if (kind !== "food" && kind !== "cosmetic" && kind !== "medicine" && kind !== "appliance" && kind !== "reminder") return null;
+    const settings = getSettings();
+    const item = createEmptyItem(kind, crypto.randomUUID(), new Date().toISOString());
+    return {
+      ...item,
+      reminderLeads: [...settings.reminderLeads],
+      lowStockMode: settings.lowStockMode,
+      lowStockThreshold: settings.lowStockThreshold,
+    };
+  });
   const [error, setError] = useState<string | null>(null);
   const [warnOpen, setWarnOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -140,7 +153,7 @@ export function EditPage() {
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-[2.4rem] leading-none">{id ? "编辑" : "记下"}</h1>
+        <h1 className="font-display text-[2.4rem] leading-none">{id ? "编辑" : draft.kind === "reminder" ? "新建提醒" : "记下"}</h1>
         <Link to={id ? `/items/${id}` : "/categories"} className="inline-flex h-11 items-center text-sm text-muted-foreground">返回</Link>
       </div>
       <ItemForm
