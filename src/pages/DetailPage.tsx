@@ -247,15 +247,22 @@ export function DetailPage() {
         events={queue}
         calendarWarning={exported.length > 0}
         onConfirm={() => {
-          try {
-            downloadIcs(queue, `未央-${today}.ics`);
-            recordWritten(queue.map(toExportKey), today, time);
-            toast(`已下载 ${queue.length} 条日历事件`);
-          } catch {
-            markRewrite(item.id);
-            toast("导出没有完成，可以再试一次");
-          }
           setExportOpen(false);
+          void (async () => {
+            try {
+              const delivery = await downloadIcs(queue, `未央-${today}.ics`);
+              if (delivery === "cancelled") {
+                markRewrite(item.id);
+                toast("先不导出。首页会出现补写");
+                return;
+              }
+              recordWritten(queue.map(toExportKey), today, time);
+              toast(delivery === "shared" ? `已交出 ${queue.length} 条日历事件` : `已下载 ${queue.length} 条日历事件`);
+            } catch {
+              markRewrite(item.id);
+              toast("导出没有完成，可以再试一次");
+            }
+          })();
         }}
         onSkip={() => {
           markRewrite(item.id);

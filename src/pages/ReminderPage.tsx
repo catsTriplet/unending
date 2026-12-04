@@ -216,15 +216,22 @@ export function ReminderPage() {
         events={queue}
         calendarWarning={db.exports.length > 0}
         onConfirm={() => {
-          try {
-            downloadIcs(queue, `未央-${today}.ics`);
-            recordWritten(queue.map(toExportKey), today, time);
-            toast(`已下载 ${queue.length} 条日历事件`);
-          } catch {
-            for (const event of queue) markRewrite(event.itemId);
-            toast("导出没有完成，可以再试一次");
-          }
           setExportOpen(false);
+          void (async () => {
+            try {
+              const delivery = await downloadIcs(queue, `未央-${today}.ics`);
+              if (delivery === "cancelled") {
+                for (const event of queue) markRewrite(event.itemId);
+                toast("先不导出");
+                return;
+              }
+              recordWritten(queue.map(toExportKey), today, time);
+              toast(delivery === "shared" ? `已交出 ${queue.length} 条日历事件` : `已下载 ${queue.length} 条日历事件`);
+            } catch {
+              for (const event of queue) markRewrite(event.itemId);
+              toast("导出没有完成，可以再试一次");
+            }
+          })();
         }}
         onSkip={() => {
           for (const event of queue) markRewrite(event.itemId);
