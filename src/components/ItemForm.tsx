@@ -306,7 +306,7 @@ export function ItemForm({
             <span className="text-sm font-medium">每天这些时间</span>
             <div className="flex flex-wrap gap-2">
               {draft.timeSlots.map((slot) => (
-                <button key={slot} type="button" className="h-9 rounded-full bg-sky-100 px-3 text-sm text-sky-950" onClick={() => removeSlot(slot)}>
+                <button key={slot} type="button" className="h-9 rounded-full bg-secondary px-3 text-sm text-foreground" onClick={() => removeSlot(slot)}>
                   {slot} ×
                 </button>
               ))}
@@ -371,7 +371,7 @@ export function ItemForm({
       </Section>
 
       {calendarWarning ? (
-        <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm leading-relaxed text-primary">
+        <p className="rounded-xl bg-accent px-4 py-3 text-sm leading-relaxed text-accent-foreground">
           这些修改不会自动改掉已经写入系统日历的旧事件。保存后，请到日历里手动删除旧提醒；新的提醒要等你导出才会另存一份。
         </p>
       ) : null}
@@ -406,7 +406,7 @@ function DateInput({
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border bg-card p-4">
+    <section className="rounded-xl border border-border bg-card p-4">
       <h2 className="font-semibold">{title}</h2>
       {hint ? <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{hint}</p> : null}
       <div className="mt-3 grid gap-3">{children}</div>

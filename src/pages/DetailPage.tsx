@@ -96,7 +96,7 @@ export function DetailPage() {
         ) : null}
       </section>
 
-      <section className="grid gap-2 rounded-2xl border bg-card px-4 py-4 text-sm">
+      <section className="grid gap-2 rounded-xl border border-border bg-card px-4 py-4 text-sm">
         <Fact label="提醒" value={leads || "不生成到期日提醒"} />
         <Fact label="已导出" value={`${exported.length} 条`} />
         <Fact label="还未导出" value={`${pending.length} 条`} />
@@ -125,7 +125,7 @@ export function DetailPage() {
       </section>
 
       {item.kind === "medicine" ? (
-        <section className="grid gap-3 rounded-2xl border bg-card px-4 py-4">
+        <section className="grid gap-3 rounded-xl border border-border bg-card px-4 py-4">
           <h2 className="font-semibold">库存和今天</h2>
           <Fact label="填写的到期日" value={showDate(item.typedExpiryDate)} />
           <Fact label="开封日" value={showDate(item.openedDate)} />
@@ -201,7 +201,7 @@ export function DetailPage() {
       )}
 
       {stockDrift && stock.expectedEmptyDate ? (
-        <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm leading-relaxed text-primary">
+        <p className="rounded-xl bg-accent px-4 py-3 text-sm leading-relaxed text-accent-foreground">
           预计用完日现在是 {formatChineseDate(stock.expectedEmptyDate)}。以前导出的日历事件还停在旧日期，不会自动改期。若要更新，请在系统日历里删掉旧事件，再点续写。
         </p>
       ) : null}

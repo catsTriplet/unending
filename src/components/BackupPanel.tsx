@@ -74,7 +74,7 @@ export function BackupPanel() {
   const doses = pending?.items.reduce((count, item) => count + item.checkIns.length, 0) ?? 0;
 
   return (
-    <section className="rounded-3xl bg-card px-4 py-4">
+    <section className="rounded-xl border border-border bg-card px-4 py-4">
       <h2 className="text-xs text-muted-foreground">备份</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         导出一份 JSON 到这台设备。里面有条目、提醒、服药记录、库存和设置，以及每张照片属于哪条记录。照片文件仍留在本机，不会上传。

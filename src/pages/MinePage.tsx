@@ -34,10 +34,10 @@ export function MinePage() {
 
   return (
     <div>
-      <p className="mb-3 text-sm leading-relaxed text-muted-foreground">数据只留在这台设备上，不用账号。</p>
-      <section className="mb-4 rounded-3xl bg-card px-4 py-4">
+      <p className="mb-5 text-sm leading-relaxed text-muted-foreground">数据只留在这台设备上，不用账号。</p>
+      <section className="mb-4 rounded-xl border border-border bg-card px-4 py-4">
         <p className="text-xs text-muted-foreground">记录</p>
-        <p className="mt-1 text-4xl font-normal tabular-nums text-primary">{db.items.length}</p>
+        <p className="mt-1 text-4xl font-medium tracking-tight tabular-nums text-foreground">{db.items.length}</p>
         <div className="mt-4 grid grid-cols-2 gap-x-4">
           {summaries.map((summary) => (
             <div key={summary.kind} className="flex items-baseline justify-between border-t border-border/60 py-2.5 text-sm">
@@ -48,12 +48,12 @@ export function MinePage() {
         </div>
       </section>
 
-      <section className="mb-6 rounded-3xl bg-card px-4 py-3">
+      <section className="mb-6 rounded-xl border border-border bg-card px-4 py-3">
         <h2 className="px-0 py-1 text-xs text-muted-foreground">待处理</h2>
         {pending.map((row) => (
-          <div key={row.label} className="flex items-baseline justify-between border-t border-border/60 py-2.5 text-sm">
+          <div key={row.label} className="flex items-baseline justify-between border-t border-border py-2.5 text-sm">
             <span>{row.label}</span>
-            <span className="tabular-nums text-primary">{row.count}</span>
+            <span className={row.label === "已过期" ? "tabular-nums text-destructive" : "tabular-nums text-foreground"}>{row.count}</span>
           </div>
         ))}
       </section>
@@ -62,14 +62,14 @@ export function MinePage() {
         <BackupPanel />
       </div>
 
-      <nav>
+      <nav className="overflow-hidden rounded-xl border border-border bg-card">
         <Row to="/me/settings">设置</Row>
         <Row to="/me/calendar">日历与提醒说明</Row>
         <Row to="/me/about">关于未央</Row>
-        <button type="button" onClick={() => setConfirmOpen(true)} className="flex h-12 w-full items-center rounded-2xl bg-card px-4 text-left text-sm text-destructive">
-          清除本机数据
-        </button>
       </nav>
+      <button type="button" onClick={() => setConfirmOpen(true)} className="mt-3 flex h-12 w-full items-center px-4 text-left text-sm text-destructive">
+        清除本机数据
+      </button>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent>
@@ -134,7 +134,7 @@ function NotePage({ children }: { children: ReactNode }) {
 
 function Row({ to, children }: { to: string; children: string }) {
   return (
-    <Link to={to} className="mb-2 flex h-12 items-center rounded-2xl bg-card px-4 text-sm">
+    <Link to={to} className="flex h-12 items-center border-b border-border px-4 text-sm last:border-b-0">
       {children}
     </Link>
   );

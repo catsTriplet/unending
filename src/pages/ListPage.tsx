@@ -51,7 +51,7 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
             onClick={() => setStatus(option.id)}
             className={cn(
               "inline-flex h-11 shrink-0 items-center",
-              status === option.id ? "border-b border-primary text-primary" : "text-muted-foreground",
+              status === option.id ? "font-medium text-foreground" : "text-muted-foreground",
             )}
           >
             {option.label}
@@ -64,7 +64,8 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
       {pool.length > 0 && items.length === 0 ? (
         <p className="pt-6 text-sm text-muted-foreground">没有符合的记录</p>
       ) : null}
-      <div>
+      {items.length > 0 ? (
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {items.map((item) => {
           const expiry = computeExpiry(item).effective;
           const stock = item.kind === "medicine" ? stockSnapshot(item, today) : null;
@@ -75,7 +76,7 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
             : null;
           const meta = [kind ? null : kindLabel(item.kind), expiry ? formatChineseDate(expiry) : null, stockHint].filter(Boolean).join(" · ");
           return (
-            <Link key={item.id} to={`/items/${item.id}`} className="mb-2.5 flex items-center gap-3 rounded-2xl bg-card px-4 py-3.5">
+            <Link key={item.id} to={`/items/${item.id}`} className="flex items-center gap-3 border-b border-border bg-card px-4 py-3.5 last:border-b-0">
               <PhotoThumb photoId={item.photoId} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{item.name}</span>
@@ -86,6 +87,7 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
           );
         })}
       </div>
+      ) : null}
     </div>
   );
 }

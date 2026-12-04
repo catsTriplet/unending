@@ -5,19 +5,19 @@ import { cn } from "@/lib/utils";
 export function Shell({ children }: { children: ReactNode }) {
   const action = composeAction(useLocation().pathname);
   return (
-    <div className="min-h-dvh bg-[#100e0c] text-foreground">
+    <div className="min-h-dvh bg-background text-foreground">
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-background">
-        <main className={cn("flex-1 px-6 pt-5", action ? "pb-40" : "pb-28")}>{children}</main>
+        <main className={cn("flex-1 px-5 pt-6", action ? "pb-40" : "pb-28")}>{children}</main>
         {action ? (
-          <div className="pointer-events-none fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-full max-w-lg -translate-x-1/2 px-6">
+          <div className="pointer-events-none fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-full max-w-lg -translate-x-1/2 px-5">
             <div className="flex justify-end">
               <Link
                 to={action.to}
                 className={cn(
-                  "pointer-events-auto inline-flex h-11 items-center rounded-full px-4 text-sm shadow-lg shadow-black/50",
+                  "pointer-events-auto inline-flex h-11 items-center rounded-full px-4 text-sm font-medium",
                   action.solid
                     ? "bg-primary text-primary-foreground"
-                    : "border border-primary/40 bg-background text-primary",
+                    : "border border-primary/30 bg-card text-primary",
                 )}
               >
                 {action.label}
@@ -25,7 +25,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
         ) : null}
-        <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-lg -translate-x-1/2 border-t border-border/80 bg-background/95 backdrop-blur">
+        <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-lg -translate-x-1/2 border-t border-border bg-card">
           <div className="grid grid-cols-4 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
             <Tab to="/" label="首页" end />
             <Tab to="/reminders" label="提醒" end />
@@ -48,13 +48,9 @@ function Tab({ to, label, end }: { to: string; label: string; end?: boolean }) {
   return (
     <NavLink to={to} end={end} className="flex h-14 items-center justify-center">
       {({ isActive }) => (
-        <span
-          className={cn(
-            "text-[14px]",
-            isActive ? "border-b border-primary pb-0.5 text-primary" : "text-muted-foreground",
-          )}
-        >
-          {label}
+        <span className="flex flex-col items-center gap-1">
+          <span className={cn("text-[14px]", isActive ? "font-medium text-primary" : "text-muted-foreground")}>{label}</span>
+          <span className={cn("size-1 rounded-full", isActive ? "bg-primary" : "bg-transparent")} />
         </span>
       )}
     </NavLink>

@@ -28,34 +28,34 @@ export function HomePage() {
   return (
     <div>
       {!hasItems ? (
-        <section className="rounded-3xl bg-card px-5 py-8">
-          <p className="font-display text-xl">还没有记下任何东西</p>
+        <section className="px-1 pt-10">
+          <p className="text-lg font-medium tracking-tight">还没有记下任何东西</p>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
             开封的食品、化妆品、药品和家电保修，写在这里就好。数据只留在这台设备上。
           </p>
-          <Link to="/items/new" className="mt-6 inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm text-primary-foreground">
+          <Link to="/items/new" className="mt-8 inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground">
             记第一笔
           </Link>
         </section>
       ) : (
         <>
-          <div className="mb-6 grid grid-cols-5 gap-1.5">
+          <div className="mb-8 grid grid-cols-5 divide-x divide-border overflow-hidden rounded-xl border border-border bg-card">
             {summaries.map((summary) => (
               <Link
                 key={summary.kind}
                 to={summary.kind === "reminder" ? "/reminders" : `/categories/${summary.kind}`}
-                className="rounded-2xl bg-card px-2 py-3 text-center"
+                className="px-1 py-3.5 text-center"
               >
-                <p className="text-lg tabular-nums leading-none text-primary">{summary.count}</p>
+                <p className="text-lg tabular-nums leading-none text-foreground">{summary.count}</p>
                 <p className="mt-1.5 text-[11px] text-muted-foreground">{summary.short}</p>
               </Link>
             ))}
           </div>
 
           {prompt ? (
-            <Link to="/reminders" className="mb-6 flex w-full items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5">
+            <Link to="/reminders" className="mb-8 flex w-full items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5">
               <span className="text-sm">还有日历没写完</span>
-              <span className="shrink-0 text-sm text-primary">去提醒</span>
+              <span className="shrink-0 text-sm font-medium text-primary">去提醒</span>
             </Link>
           ) : null}
 
@@ -111,13 +111,13 @@ export function HomePage() {
                   ? `剩余 ${stock.remainingTimes ?? 0} 次`
                   : `剩余 ${stock.remainingDoseDays ?? 0} 天`;
                 return (
-                  <Link key={card.item.id} to={`/items/${card.item.id}`} className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3.5">
+                  <Link key={card.item.id} to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
                     <PhotoThumb photoId={card.item.photoId} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{card.item.name}</span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
                     </span>
-                    <span className="shrink-0 text-sm text-primary">{detail}</span>
+                    <span className="shrink-0 text-sm text-foreground">{detail}</span>
                   </Link>
                 );
               })}
@@ -131,16 +131,16 @@ export function HomePage() {
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mb-6">
-      <h2 className="mb-2.5 px-1 text-xs text-muted-foreground">{title}</h2>
-      <div className="grid gap-2.5">{children}</div>
+    <section className="mb-8">
+      <h2 className="mb-2 px-1 text-[13px] font-medium text-muted-foreground">{title}</h2>
+      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">{children}</div>
     </section>
   );
 }
 
 function ItemLink({ card, today, tone }: { card: HomeCard; today: string; tone: "overdue" | "soon" }) {
   return (
-    <Link to={`/items/${card.item.id}`} className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3.5">
+    <Link to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
       <PhotoThumb photoId={card.item.photoId} />
       <span className="min-w-0 flex-1">
         <span className="block truncate">{card.item.name}</span>
@@ -155,10 +155,10 @@ function ItemLink({ card, today, tone }: { card: HomeCard; today: string; tone: 
 
 function DoseRow({ row, onTake, onUndo }: { row: TodayDose; onTake: () => void; onUndo: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3">
+    <div className="flex items-center justify-between gap-3 bg-card px-4 py-3">
       <Link to={`/items/${row.item.id}`} className="min-w-0 py-1">
         <p className="truncate">{row.item.name}</p>
-        <p className="mt-0.5 text-xs text-primary/90">
+        <p className="mt-0.5 text-xs text-muted-foreground">
           {row.slot}
           {row.doseLabel ? ` · ${row.doseLabel}` : ""}
         </p>

@@ -53,7 +53,7 @@ export function ExportDialog({
           当前是浏览器原型：会下载一份 ICS 日历文件，用系统日历打开即可。这里不能直接写入日历。微信小程序版将支持一键写入系统日历。
         </p>
         {calendarWarning ? (
-          <p className="rounded-xl bg-primary/10 px-3 py-2 text-sm leading-relaxed text-primary">
+          <p className="rounded-xl bg-accent px-3 py-2 text-sm leading-relaxed text-accent-foreground">
             已经写入系统日历的旧事件不会自动取消或改期，需要你在日历里手动删除。
           </p>
         ) : null}
