@@ -26,12 +26,12 @@ export function HomePage() {
 
   return (
     <div>
-      <header className="mb-7 flex items-end justify-between">
-        <div>
-          <p className="text-xs text-muted-foreground">记在这台设备上</p>
-          <h1 className="font-display mt-1 text-[2.65rem] leading-none">未央</h1>
+      <header className="mb-4 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-sm leading-none">未央</h1>
+          <p className="mt-1 text-[11px] leading-none text-muted-foreground">记在这台设备上</p>
         </div>
-        <Link to="/items/new" className="inline-flex h-10 items-center rounded-full border border-primary/40 px-3.5 text-sm text-primary">
+        <Link to="/items/new" className="inline-flex h-10 shrink-0 items-center rounded-full border border-primary/40 px-3.5 text-sm text-primary">
           记一笔
         </Link>
       </header>

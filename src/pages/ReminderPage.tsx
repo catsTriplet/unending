@@ -80,9 +80,9 @@ export function ReminderPage() {
 
   return (
     <div>
-      <header className="mb-6 flex items-end justify-between gap-4">
-        <h1 className="font-display text-[2.4rem] leading-none">提醒</h1>
-        <Link to="/items/new?kind=reminder" className="inline-flex h-10 items-center rounded-full bg-primary px-3.5 text-sm text-primary-foreground">
+      <header className="mb-4 flex items-center justify-between gap-3">
+        <h1 className="text-sm text-muted-foreground">提醒</h1>
+        <Link to="/items/new?kind=reminder" className="inline-flex h-10 shrink-0 items-center rounded-full bg-primary px-3.5 text-sm text-primary-foreground">
           新建
         </Link>
       </header>

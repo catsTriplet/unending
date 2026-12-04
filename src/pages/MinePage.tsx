@@ -33,9 +33,9 @@ export function MinePage() {
 
   return (
     <div>
-      <header className="mb-6">
-        <h1 className="font-display text-[2.65rem] leading-none">未央</h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">数据只留在这台设备上，不用账号。</p>
+      <header className="mb-4">
+        <h1 className="text-sm leading-none text-muted-foreground">我的</h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">数据只留在这台设备上，不用账号。</p>
       </header>
 
       <section className="mb-4 rounded-3xl bg-card px-4 py-4">
@@ -125,8 +125,10 @@ export function AboutNotePage() {
 function NotePage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <Link to="/me" className="inline-flex h-11 items-center text-sm text-muted-foreground">我的</Link>
-      <h1 className="font-display mt-2 mb-6 text-[2.4rem] leading-none">{title}</h1>
+      <header className="mb-5 flex items-center justify-between gap-3">
+        <h1 className="text-base">{title}</h1>
+        <Link to="/me" className="inline-flex h-11 shrink-0 items-center text-sm text-muted-foreground">返回</Link>
+      </header>
       <div className="grid gap-4 text-sm leading-relaxed text-muted-foreground">{children}</div>
     </div>
   );

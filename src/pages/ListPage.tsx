@@ -38,12 +38,12 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
 
   return (
     <div>
-      <header className="mb-6">
-        <Link to="/categories" className="inline-flex h-11 items-center text-sm text-muted-foreground">分类</Link>
-        <div className="mt-2 flex items-end justify-between gap-4">
-          <h1 className="font-display text-[2.4rem] leading-none">{title}</h1>
-          <Link to="/items/new" className="inline-flex h-10 items-center rounded-full border border-primary/40 px-3.5 text-sm text-primary">记一笔</Link>
+      <header className="mb-4 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link to="/categories" className="inline-flex h-11 shrink-0 items-center text-sm text-muted-foreground">返回</Link>
+          <h1 className="truncate text-base">{title}</h1>
         </div>
+        <Link to="/items/new" className="inline-flex h-10 shrink-0 items-center rounded-full border border-primary/40 px-3.5 text-sm text-primary">记一笔</Link>
       </header>
       <div className="mb-4 flex gap-4 overflow-x-auto pb-1 text-sm">
         {STATUSES.map((option) => (

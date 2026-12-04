@@ -85,7 +85,7 @@ export function DetailPage() {
       {photo ? <img src={photo} alt={`${item.name}的参考照片`} className="h-52 w-full rounded-2xl object-cover" /> : null}
       <div>
         <KindBadge kind={item.kind} />
-        <h1 className="font-display mt-2 text-[2.2rem] leading-none">{item.name}</h1>
+        <h1 className="mt-2 text-xl leading-snug">{item.name}</h1>
       </div>
       <section className="border-y border-border/80 py-4">
         <p className="text-xs text-muted-foreground">到期日</p>
