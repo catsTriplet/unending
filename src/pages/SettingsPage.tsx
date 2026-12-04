@@ -24,9 +24,9 @@ export function SettingsPage() {
   return (
     <div>
       <Link to="/me" className="inline-flex h-11 items-center text-sm text-muted-foreground">我的</Link>
-      <h1 className="mt-2 mb-8 text-[2rem] leading-none font-normal tracking-tight">设置</h1>
+      <h1 className="font-display mt-2 mb-8 text-[2.4rem] leading-none">设置</h1>
 
-      <section className="mb-10">
+      <section className="mb-4 rounded-3xl bg-card px-4 py-4">
         <h2 className="text-xs text-muted-foreground">新建时的提前提醒</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">只影响之后新记的条目。已经记下的不会改。</p>
         <div className="mt-3">
@@ -39,7 +39,7 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <section className="mb-10">
+      <section className="rounded-3xl bg-card px-4 py-4">
         <h2 className="text-xs text-muted-foreground">新建时的库存不足</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">药品可以改成自己的阈值。这里是默认。</p>
         <div className="mt-3 flex gap-6 text-sm">

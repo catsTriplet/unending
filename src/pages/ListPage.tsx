@@ -41,8 +41,8 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
       <header className="mb-6">
         <Link to="/categories" className="inline-flex h-11 items-center text-sm text-muted-foreground">分类</Link>
         <div className="mt-2 flex items-end justify-between gap-4">
-          <h1 className="text-[2rem] leading-none font-normal tracking-tight">{title}</h1>
-          <Link to="/items/new" className="inline-flex h-11 items-center px-1 text-sm">记一笔</Link>
+          <h1 className="font-display text-[2.4rem] leading-none">{title}</h1>
+          <Link to="/items/new" className="inline-flex h-10 items-center rounded-full border border-primary/40 px-3.5 text-sm text-primary">记一笔</Link>
         </div>
       </header>
       <div className="mb-4 flex gap-4 overflow-x-auto pb-1 text-sm">
@@ -53,7 +53,7 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
             onClick={() => setStatus(option.id)}
             className={cn(
               "inline-flex h-11 shrink-0 items-center",
-              status === option.id ? "border-b border-foreground text-foreground" : "text-muted-foreground",
+              status === option.id ? "border-b border-primary text-primary" : "text-muted-foreground",
             )}
           >
             {option.label}
@@ -77,7 +77,7 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
             : null;
           const meta = [kind ? null : kindLabel(item.kind), expiry ? formatChineseDate(expiry) : null, stockHint].filter(Boolean).join(" · ");
           return (
-            <Link key={item.id} to={`/items/${item.id}`} className="flex items-baseline justify-between gap-4 border-b border-border/70 py-3.5">
+            <Link key={item.id} to={`/items/${item.id}`} className="mb-2.5 flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5">
               <span className="min-w-0">
                 <span className="block truncate">{item.name}</span>
                 {meta ? <span className="mt-0.5 block text-xs text-muted-foreground">{meta}</span> : null}

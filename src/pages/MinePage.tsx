@@ -34,17 +34,16 @@ export function MinePage() {
   return (
     <div>
       <header className="mb-6">
-        <h1 className="text-[2rem] leading-none font-normal tracking-tight">未央</h1>
+        <h1 className="font-display text-[2.65rem] leading-none">未央</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">数据只留在这台设备上，不用账号。</p>
       </header>
 
-      <section className="mb-6">
-        <h2 className="text-xs text-muted-foreground">本机</h2>
-        <p className="mt-3 text-sm text-muted-foreground">记录</p>
-        <p className="mt-1 text-3xl font-normal tabular-nums">{db.items.length}</p>
-        <div className="mt-5">
+      <section className="mb-4 rounded-3xl bg-card px-4 py-4">
+        <p className="text-xs text-muted-foreground">记录</p>
+        <p className="mt-1 text-4xl font-normal tabular-nums text-primary">{db.items.length}</p>
+        <div className="mt-4 grid grid-cols-2 gap-x-4">
           {summaries.map((summary) => (
-            <div key={summary.kind} className="flex items-baseline justify-between border-b border-border/70 py-2.5 text-sm">
+            <div key={summary.kind} className="flex items-baseline justify-between border-t border-border/60 py-2.5 text-sm">
               <span>{summary.label}</span>
               <span className="tabular-nums text-muted-foreground">{summary.count}</span>
             </div>
@@ -52,23 +51,21 @@ export function MinePage() {
         </div>
       </section>
 
-      <section className="mb-6">
-        <h2 className="text-xs text-muted-foreground">待处理</h2>
-        <div className="mt-2">
-          {pending.map((row) => (
-            <div key={row.label} className="flex items-baseline justify-between border-b border-border/70 py-2.5 text-sm">
-              <span>{row.label}</span>
-              <span className="tabular-nums text-muted-foreground">{row.count}</span>
-            </div>
-          ))}
-        </div>
+      <section className="mb-6 rounded-3xl bg-card px-4 py-3">
+        <h2 className="px-0 py-1 text-xs text-muted-foreground">待处理</h2>
+        {pending.map((row) => (
+          <div key={row.label} className="flex items-baseline justify-between border-t border-border/60 py-2.5 text-sm">
+            <span>{row.label}</span>
+            <span className="tabular-nums text-primary">{row.count}</span>
+          </div>
+        ))}
       </section>
 
       <nav>
         <Row to="/me/settings">设置</Row>
         <Row to="/me/calendar">日历与提醒说明</Row>
         <Row to="/me/about">关于未央</Row>
-        <button type="button" onClick={() => setConfirmOpen(true)} className="flex h-12 w-full items-center text-left text-sm text-destructive">
+        <button type="button" onClick={() => setConfirmOpen(true)} className="flex h-12 w-full items-center rounded-2xl bg-card px-4 text-left text-sm text-destructive">
           清除本机数据
         </button>
       </nav>
@@ -129,7 +126,7 @@ function NotePage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
       <Link to="/me" className="inline-flex h-11 items-center text-sm text-muted-foreground">我的</Link>
-      <h1 className="mt-2 mb-6 text-[2rem] leading-none font-normal tracking-tight">{title}</h1>
+      <h1 className="font-display mt-2 mb-6 text-[2.4rem] leading-none">{title}</h1>
       <div className="grid gap-4 text-sm leading-relaxed text-muted-foreground">{children}</div>
     </div>
   );
@@ -137,7 +134,7 @@ function NotePage({ title, children }: { title: string; children: ReactNode }) {
 
 function Row({ to, children }: { to: string; children: string }) {
   return (
-    <Link to={to} className="flex h-12 items-center border-b border-border/70 text-sm">
+    <Link to={to} className="mb-2 flex h-12 items-center rounded-2xl bg-card px-4 text-sm">
       {children}
     </Link>
   );

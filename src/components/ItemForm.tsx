@@ -366,7 +366,7 @@ export function ItemForm({
       </Section>
 
       {calendarWarning ? (
-        <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950">
+        <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm leading-relaxed text-primary">
           这些修改不会自动改掉已经写入系统日历的旧事件。保存后，请到日历里手动删除旧提醒；新的提醒要等你导出才会另存一份。
         </p>
       ) : null}

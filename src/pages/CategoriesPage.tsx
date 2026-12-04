@@ -10,25 +10,25 @@ export function CategoriesPage() {
 
   return (
     <div>
-      <header className="mb-8 flex items-end justify-between">
-        <h1 className="text-[2rem] leading-none font-normal tracking-tight">分类</h1>
-        <Link to="/items/new" className="inline-flex h-11 items-center px-1 text-sm">
+      <header className="mb-7 flex items-end justify-between">
+        <h1 className="font-display text-[2.4rem] leading-none">分类</h1>
+        <Link to="/items/new" className="inline-flex h-10 items-center rounded-full border border-primary/40 px-3.5 text-sm text-primary">
           记一笔
         </Link>
       </header>
-      <div>
+      <div className="grid gap-2.5">
         {summaries.map((summary) => (
-          <Link key={summary.kind} to={`/categories/${summary.kind}`} className="flex items-baseline justify-between gap-4 border-b border-border/70 py-4">
+          <Link key={summary.kind} to={`/categories/${summary.kind}`} className="flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-4">
             <span>
               <span className="block text-base">{summary.label}</span>
               <span className="mt-1 block text-sm text-muted-foreground">{summary.hint}</span>
             </span>
-            <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{summary.count}</span>
+            <span className="shrink-0 text-lg tabular-nums text-primary">{summary.count}</span>
           </Link>
         ))}
-        <Link to="/items" className="flex items-baseline justify-between gap-4 py-4 text-sm text-muted-foreground">
+        <Link to="/items" className="flex items-center justify-between gap-4 rounded-2xl px-4 py-3 text-sm text-muted-foreground">
           <span>全部记录</span>
-          <span>{db.items.length}</span>
+          <span className="tabular-nums">{db.items.length}</span>
         </Link>
       </div>
     </div>

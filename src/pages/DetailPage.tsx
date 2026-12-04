@@ -85,7 +85,7 @@ export function DetailPage() {
       {photo ? <img src={photo} alt={`${item.name}的参考照片`} className="h-52 w-full rounded-2xl object-cover" /> : null}
       <div>
         <KindBadge kind={item.kind} />
-        <h1 className="mt-2 text-[2rem] font-normal tracking-tight">{item.name}</h1>
+        <h1 className="font-display mt-2 text-[2.2rem] leading-none">{item.name}</h1>
       </div>
       <section className="border-y border-border/80 py-4">
         <p className="text-xs text-muted-foreground">到期日</p>
@@ -201,7 +201,7 @@ export function DetailPage() {
       )}
 
       {stockDrift && stock.expectedEmptyDate ? (
-        <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950">
+        <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm leading-relaxed text-primary">
           预计用完日现在是 {formatChineseDate(stock.expectedEmptyDate)}。以前导出的日历事件还停在旧日期，不会自动改期。若要更新，请在系统日历里删掉旧事件，再点续写。
         </p>
       ) : null}

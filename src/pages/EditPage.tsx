@@ -63,14 +63,14 @@ export function EditPage() {
   if (!draft) {
     return (
       <div className="grid gap-3">
-        <h1 className="text-[2rem] leading-none font-normal tracking-tight">记一笔</h1>
+        <h1 className="font-display text-[2.4rem] leading-none">记一笔</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">先选种类。日期都可以之后再改。</p>
         <div className="mt-6">
         {KINDS.map((option) => (
           <button
             key={option.kind}
             type="button"
-            className="flex w-full items-baseline justify-between gap-4 border-b border-border/70 py-4 text-left"
+            className="mb-2.5 flex w-full items-baseline justify-between gap-4 rounded-2xl bg-card px-4 py-4 text-left"
             onClick={() => {
               const settings = getSettings();
               const item = createEmptyItem(option.kind, crypto.randomUUID(), new Date().toISOString());
@@ -140,7 +140,7 @@ export function EditPage() {
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-[2rem] leading-none font-normal tracking-tight">{id ? "编辑" : "记下"}</h1>
+        <h1 className="font-display text-[2.4rem] leading-none">{id ? "编辑" : "记下"}</h1>
         <Link to={id ? `/items/${id}` : "/categories"} className="inline-flex h-11 items-center text-sm text-muted-foreground">返回</Link>
       </div>
       <ItemForm
