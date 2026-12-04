@@ -127,7 +127,7 @@ export function EditPage() {
     <div className="grid gap-4">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold">{id ? "编辑" : "添加"}</h1>
-        <Link to={id ? `/items/${id}` : "/"} className="text-sm text-muted-foreground">返回</Link>
+        <Link to={id ? `/items/${id}` : "/"} className="inline-flex min-h-11 items-center px-1 text-sm text-muted-foreground">返回</Link>
       </div>
       <ItemForm
         key={draft.id}

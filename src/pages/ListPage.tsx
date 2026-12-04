@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { computeExpiry, expiryPhrase, formatChineseDate, matchesStatus, sortForList } from "@/domain";
+import { computeExpiry, expiryPhrase, formatChineseDate, matchesStatus, sortForList, stockSnapshot } from "@/domain";
 import type { ItemKind, StatusFilter } from "@/domain";
 import { useNow } from "@/clock";
 import { useDb } from "@/state/hooks";
@@ -63,15 +63,20 @@ export function ListPage() {
       <div className="grid gap-2">
         {items.map((item) => {
           const expiry = computeExpiry(item).effective;
+          const stock = item.kind === "medicine" ? stockSnapshot(item, today) : null;
+          const stockHint = status === "lowStock" && stock?.tracksStock
+            ? stock.lowStockBasis === "remainingTimes"
+              ? `剩余 ${stock.remainingTimes} 次`
+              : `剩余 ${stock.remainingDoseDays} 天`
+            : null;
           return (
             <Link key={item.id} to={`/items/${item.id}`} className="flex items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3">
               <div className="min-w-0">
                 <p className="truncate font-medium">{item.name}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <KindBadge kind={item.kind} />
-                  <span className="text-xs text-muted-foreground">
-                    {expiry ? formatChineseDate(expiry) : "未设置到期日"}
-                  </span>
+                  {expiry ? <span className="text-xs text-muted-foreground">{formatChineseDate(expiry)}</span> : null}
+                  {stockHint ? <span className="text-xs text-muted-foreground">{stockHint}</span> : null}
                 </div>
               </div>
               <p className="shrink-0 text-sm font-medium">{expiryPhrase(expiry, today)}</p>

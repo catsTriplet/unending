@@ -29,7 +29,7 @@ export function AboutPage() {
         </p>
       </section>
       <p className="text-sm leading-relaxed text-muted-foreground">所有功能都可以直接用。</p>
-      <Link to="/" className="text-sm text-primary">回首页</Link>
+      <Link to="/" className="inline-flex min-h-11 items-center text-sm text-primary">回首页</Link>
     </div>
   );
 }

@@ -13,7 +13,7 @@ export function Shell({ children }: { children: ReactNode }) {
               未央
             </Link>
           </div>
-          <Link to="/about" className="mb-1 text-sm text-muted-foreground underline-offset-4 hover:underline">
+          <Link to="/about" className="mb-1 inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground underline-offset-4 hover:underline">
             说明
           </Link>
         </header>
@@ -33,7 +33,7 @@ function Tab({ to, label }: { to: string; label: string }) {
   return (
     <NavLink
       to={to}
-      end={to === "/"}
+      end
       className={({ isActive }) =>
         cn(
           "flex h-12 items-center justify-center rounded-xl text-sm font-medium",

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
   PRESET_DOSE_UNITS,
@@ -52,6 +52,10 @@ export function ItemForm({
   );
   const draftRef = useRef(draft);
   draftRef.current = draft;
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [error]);
   const expiry = computeExpiry(draft);
   const stockTextExplain = explainStock(draft, today);
 
@@ -239,7 +243,7 @@ export function ItemForm({
           {expiry.effective ? formatChineseDate(expiry.effective) : "还没有到期日"}
         </p>
         <p className="mt-1 text-sm">{expiry.effective ? expiryPhrase(expiry.effective, today) : "填好上面的日期后，这里会变成具体的一天。"}</p>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{explainExpiry(draft)}</p>
+        {expiry.effective ? <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{explainExpiry(draft)}</p> : null}
         {stockTextExplain ? <p className="mt-2 text-sm leading-relaxed">{stockTextExplain}</p> : null}
         <div className="mt-3">
           {draft.expiryOverride == null ? (
@@ -366,7 +370,7 @@ export function ItemForm({
           这些修改不会自动改掉已经写入系统日历的旧事件。保存后，请到日历里手动删除旧提醒；新的提醒要等你导出才会另存一份。
         </p>
       ) : null}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? <p ref={errorRef} className="text-sm text-destructive">{error}</p> : null}
 
       <div className="grid gap-2 pb-2">
         <Button type="submit" className="h-12 text-base">保存并导出日历</Button>
