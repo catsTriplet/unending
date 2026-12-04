@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
 import { useNow } from "@/clock";
 import { useDb } from "@/state/hooks";
-import { CATEGORY_ORDER, summarizeCategory } from "./categorySummary";
+import { ITEM_CATEGORIES, summarizeCategory } from "./categorySummary";
 
 export function CategoriesPage() {
   const db = useDb();
   const { today } = useNow();
-  const summaries = CATEGORY_ORDER.map((kind) => summarizeCategory(db.items, kind, today));
+  const summaries = ITEM_CATEGORIES.map((kind) => summarizeCategory(db.items, kind, today));
 
   return (
     <div>

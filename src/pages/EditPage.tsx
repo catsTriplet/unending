@@ -154,7 +154,12 @@ export function EditPage() {
     <div className="grid gap-4">
       <div className="flex items-center justify-between">
         <h1 className="font-display text-[2.4rem] leading-none">{id ? "编辑" : draft.kind === "reminder" ? "新建提醒" : "记下"}</h1>
-        <Link to={id ? `/items/${id}` : "/categories"} className="inline-flex h-11 items-center text-sm text-muted-foreground">返回</Link>
+        <Link
+          to={id ? `/items/${id}` : draft.kind === "reminder" ? "/reminders" : "/categories"}
+          className="inline-flex h-11 items-center text-sm text-muted-foreground"
+        >
+          返回
+        </Link>
       </div>
       <ItemForm
         key={draft.id}

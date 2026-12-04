@@ -18,8 +18,9 @@ export default function App() {
         <ScrollToTop />
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/reminders" element={<ReminderPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
-          <Route path="/categories/reminder" element={<ReminderPage />} />
+          <Route path="/categories/reminder" element={<Navigate to="/reminders" replace />} />
           <Route path="/categories/:kind" element={<ListPage scope="category" />} />
           <Route path="/me" element={<MinePage />} />
           <Route path="/me/settings" element={<SettingsPage />} />

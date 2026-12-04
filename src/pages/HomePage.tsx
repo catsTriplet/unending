@@ -50,7 +50,11 @@ export function HomePage() {
         <>
           <div className="mb-6 grid grid-cols-5 gap-1.5">
             {summaries.map((summary) => (
-              <Link key={summary.kind} to={`/categories/${summary.kind}`} className="rounded-2xl bg-card px-2 py-3 text-center">
+              <Link
+                key={summary.kind}
+                to={summary.kind === "reminder" ? "/reminders" : `/categories/${summary.kind}`}
+                className="rounded-2xl bg-card px-2 py-3 text-center"
+              >
                 <p className="text-lg tabular-nums leading-none text-primary">{summary.count}</p>
                 <p className="mt-1.5 text-[11px] text-muted-foreground">{summary.short}</p>
               </Link>
@@ -58,7 +62,7 @@ export function HomePage() {
           </div>
 
           {prompt ? (
-            <Link to="/categories/reminder" className="mb-6 flex w-full items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5">
+            <Link to="/reminders" className="mb-6 flex w-full items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5">
               <span className="text-sm">还有日历没写完</span>
               <span className="shrink-0 text-sm text-primary">去提醒</span>
             </Link>

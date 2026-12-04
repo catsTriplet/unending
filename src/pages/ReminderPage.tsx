@@ -80,14 +80,11 @@ export function ReminderPage() {
 
   return (
     <div>
-      <header className="mb-6">
-        <Link to="/categories" className="inline-flex h-11 items-center text-sm text-muted-foreground">分类</Link>
-        <div className="mt-2 flex items-end justify-between gap-4">
-          <h1 className="font-display text-[2.4rem] leading-none">提醒</h1>
-          <Link to="/items/new?kind=reminder" className="inline-flex h-10 items-center rounded-full bg-primary px-3.5 text-sm text-primary-foreground">
-            新建
-          </Link>
-        </div>
+      <header className="mb-6 flex items-end justify-between gap-4">
+        <h1 className="font-display text-[2.4rem] leading-none">提醒</h1>
+        <Link to="/items/new?kind=reminder" className="inline-flex h-10 items-center rounded-full bg-primary px-3.5 text-sm text-primary-foreground">
+          新建
+        </Link>
       </header>
 
       <button type="button" onClick={openExport} className="mb-5 flex w-full items-center justify-between rounded-2xl bg-card px-4 py-3.5 text-left">
