@@ -1,0 +1,43 @@
+const DB_NAME = "weiyang";
+const STORE = "photos";
+
+function openDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("打不开照片库"));
+  });
+}
+
+function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return openDb().then(
+    (db) =>
+      new Promise<T>((resolve, reject) => {
+        const tx = db.transaction(STORE, mode);
+        const request = run(tx.objectStore(STORE));
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error ?? new Error("照片读写失败"));
+        tx.oncomplete = () => db.close();
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error ?? new Error("照片读写失败"));
+        };
+      }),
+  );
+}
+
+export function savePhoto(id: string, blob: Blob): Promise<void> {
+  return withStore("readwrite", (store) => store.put(blob, id)).then(() => undefined);
+}
+
+export function loadPhoto(id: string): Promise<Blob | null> {
+  return withStore<Blob | undefined>("readonly", (store) => store.get(id)).then((value) => value ?? null);
+}
+
+export function deletePhoto(id: string): Promise<void> {
+  return withStore("readwrite", (store) => store.delete(id)).then(() => undefined);
+}

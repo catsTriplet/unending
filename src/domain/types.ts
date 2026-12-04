@@ -1,0 +1,85 @@
+export type ItemKind = "food" | "cosmetic" | "medicine" | "appliance";
+
+/** Days before expiry. 0 means the expiry day itself. */
+export type LeadDays = 0 | 3 | 7;
+
+export type LowStockMode = "doseDays" | "remainingTimes";
+
+export type EventKind = "expiry" | "dose" | "stock";
+
+export interface CheckInRecord {
+  localDate: string;
+  timeSlot: string;
+  deductedDose: number;
+  checkedAt: string;
+}
+
+export interface Item {
+  id: string;
+  name: string;
+  kind: ItemKind;
+  notes: string;
+  photoId: string | null;
+  reminderLeads: LeadDays[];
+  /** When set, reminders use this date instead of the computed one. */
+  expiryOverride: string | null;
+  openedDate: string | null;
+  openedPlusDays: number | null;
+  packExpiryDate: string | null;
+  periodMonths: number | null;
+  unopenedExpiryDate: string | null;
+  typedExpiryDate: string | null;
+  purchaseDate: string | null;
+  warrantyMonths: number | null;
+  warrantyEndDate: string | null;
+  doseAmount: number | null;
+  doseUnit: string | null;
+  timeSlots: string[];
+  /** Null means stock is not tracked. */
+  stock: number | null;
+  lowStockMode: LowStockMode;
+  lowStockThreshold: number;
+  checkIns: CheckInRecord[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExportKey {
+  itemId: string;
+  kind: EventKind;
+  date: string;
+  time: string;
+}
+
+export interface CalendarEvent {
+  itemId: string;
+  kind: EventKind;
+  date: string;
+  time: string;
+  title: string;
+  description: string;
+  durationMinutes: number;
+  alarm: boolean;
+  alarmOffsetMinutes: number;
+}
+
+export interface ExpiryBreakdown {
+  computed: string | null;
+  effective: string | null;
+  overridden: boolean;
+  periodExpiry: string | null;
+  printedExpiry: string | null;
+}
+
+export interface StockSnapshot {
+  tracksStock: boolean;
+  doseAmount: number | null;
+  doseUnit: string | null;
+  dosesPerDay: number;
+  remainingTimes: number | null;
+  remainingDoseDays: number | null;
+  expectedEmptyDate: string | null;
+  lowStock: boolean;
+  lowStockBasis: "doseDays" | "remainingTimes" | null;
+  lowStockThreshold: number;
+}

@@ -1,0 +1,192 @@
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  createEmptyItem,
+  editAffectsExportedCalendar,
+  generateEvents,
+  kindLabel,
+  pendingEvents,
+  reconcileExportedKeys,
+  toExportKey,
+  validateItem,
+} from "@/domain";
+import type { CalendarEvent, Item, ItemKind } from "@/domain";
+import { useNow } from "@/clock";
+import { downloadIcs } from "@/reminders/download";
+import { useDb } from "@/state/hooks";
+import { markRewrite, recordWritten, saveItem } from "@/storage/db";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ExportDialog } from "@/components/ExportDialog";
+import { ItemForm } from "@/components/ItemForm";
+import { useToast } from "@/components/toast";
+
+const KINDS: { kind: ItemKind; text: string }[] = [
+  { kind: "food", text: "开封后再放几天，或包装上的日期" },
+  { kind: "cosmetic", text: "开封后按月计算，或未开封期限" },
+  { kind: "medicine", text: "到期日、你自己的服药时间和剩余库存" },
+  { kind: "appliance", text: "购买后的保修月数，或保修截止日" },
+];
+
+export function EditPage() {
+  const { id } = useParams();
+  const db = useDb();
+  const now = useNow();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const existing = id ? db.items.find((item) => item.id === id) : undefined;
+  const [baseline] = useState<Item | null>(() => (existing ? structuredClone(existing) : null));
+  const [pendingItem, setPendingItem] = useState<Item | null>(null);
+  const [pendingMode, setPendingMode] = useState<"save" | "export">("save");
+  const [draft, setDraft] = useState<Item | null>(() => (existing ? structuredClone(existing) : null));
+  const [error, setError] = useState<string | null>(null);
+  const [warnOpen, setWarnOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [queue, setQueue] = useState<CalendarEvent[]>([]);
+
+  if (id && !existing) {
+    return (
+      <div className="grid gap-3">
+        <p>找不到这条记录。</p>
+        <Button asChild variant="outline"><Link to="/items">回全部记录</Link></Button>
+      </div>
+    );
+  }
+
+  if (!draft) {
+    return (
+      <div className="grid gap-3">
+        <h1 className="text-lg font-semibold">添加一条</h1>
+        <p className="text-sm leading-relaxed text-muted-foreground">先选种类。日期都可以之后再改。</p>
+        {KINDS.map((option) => (
+          <button
+            key={option.kind}
+            type="button"
+            className="rounded-2xl border bg-card px-4 py-4 text-left"
+            onClick={() => setDraft(createEmptyItem(option.kind, crypto.randomUUID(), new Date().toISOString()))}
+          >
+            <span className="font-medium">{kindLabel(option.kind)}</span>
+            <span className="mt-1 block text-sm text-muted-foreground">{option.text}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  const calendarWarning = baseline
+    ? editAffectsExportedCalendar(baseline, draft, db.exports, now.today)
+    : false;
+
+  function prepare(mode: "save" | "export") {
+    if (!draft) return;
+    const next: Item = {
+      ...draft,
+      name: draft.name.trim(),
+      doseUnit: draft.doseUnit?.trim() ? draft.doseUnit.trim() : null,
+      notes: draft.notes.trim(),
+      updatedAt: new Date().toISOString(),
+    };
+    const message = validateItem(next);
+    if (message) {
+      setError(message);
+      return;
+    }
+    setError(null);
+    setDraft(next);
+    setPendingItem(next);
+    setPendingMode(mode);
+    if (baseline && editAffectsExportedCalendar(baseline, next, db.exports, now.today)) {
+      setWarnOpen(true);
+      return;
+    }
+    commit(next, mode);
+  }
+
+  function commit(item: Item, mode: "save" | "export") {
+    const exportsAfter = baseline
+      ? reconcileExportedKeys(baseline, item, db.exports, now.today, now.time)
+      : db.exports;
+    const events = pendingEvents(generateEvents(item, now.today, now.time), exportsAfter);
+    saveItem(item, now.today, now.time, mode === "save" && events.length > 0);
+    if (mode === "save" || events.length === 0) {
+      toast(mode === "export" ? "已保存。没有新的提醒需要导出" : "已保存在这台设备上");
+      navigate(`/items/${item.id}`, { replace: true });
+      return;
+    }
+    setQueue(events);
+    setExportOpen(true);
+  }
+
+  return (
+    <div className="grid gap-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold">{id ? "编辑" : "添加"}</h1>
+        <Link to={id ? `/items/${id}` : "/"} className="text-sm text-muted-foreground">返回</Link>
+      </div>
+      <ItemForm
+        key={draft.id}
+        draft={draft}
+        today={now.today}
+        error={error}
+        calendarWarning={calendarWarning}
+        onChange={setDraft}
+        onSave={() => prepare("save")}
+        onExport={() => prepare("export")}
+      />
+      <Dialog open={warnOpen} onOpenChange={setWarnOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>日历里的旧事件不会自动取消</DialogTitle>
+            <DialogDescription>
+              已经写入系统日历的未来事件不会自动取消或改期。若要去掉它们，需要你在系统日历里手动删除。本机会按新的内容重新计算，等你导出时再写入新事件。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <Button
+              className="h-11"
+              onClick={() => {
+                setWarnOpen(false);
+                if (pendingItem) commit(pendingItem, pendingMode);
+              }}
+            >
+              继续保存
+            </Button>
+            <Button variant="outline" className="h-11" onClick={() => setWarnOpen(false)}>返回修改</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      <ExportDialog
+        open={exportOpen}
+        title="保存并导出日历"
+        events={queue}
+        calendarWarning={Boolean(baseline && db.exports.some((key) => key.itemId === draft.id))}
+        onConfirm={() => {
+          const item = pendingItem ?? draft;
+          try {
+            downloadIcs(queue, `未央-${now.today}.ics`);
+            recordWritten(queue.map(toExportKey), now.today, now.time);
+            toast(`已下载 ${queue.length} 条日历事件`);
+          } catch {
+            markRewrite(item.id);
+            toast("导出没有完成，记录已留在本机");
+          }
+          setExportOpen(false);
+          navigate(`/items/${item.id}`, { replace: true });
+        }}
+        onSkip={() => {
+          const item = pendingItem ?? draft;
+          markRewrite(item.id);
+          setExportOpen(false);
+          toast("已保存。日历还没导出，首页会出现补写");
+          navigate(`/items/${item.id}`, { replace: true });
+        }}
+      />
+    </div>
+  );
+}

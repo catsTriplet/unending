@@ -1,0 +1,28 @@
+import { createContext, useContext, useRef, useState } from "react";
+import type { ReactNode } from "react";
+
+const ToastContext = createContext<(message: string) => void>(() => undefined);
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [message, setMessage] = useState<string | null>(null);
+  const timer = useRef<number | null>(null);
+  const show = (next: string) => {
+    setMessage(next);
+    if (timer.current != null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setMessage(null), 3200);
+  };
+  return (
+    <ToastContext.Provider value={show}>
+      {children}
+      {message ? (
+        <div className="fixed bottom-24 left-1/2 z-50 w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 rounded-2xl bg-foreground px-4 py-3 text-sm leading-relaxed text-background shadow-lg">
+          {message}
+        </div>
+      ) : null}
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast() {
+  return useContext(ToastContext);
+}
