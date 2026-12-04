@@ -11,7 +11,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="grid grid-cols-3 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
             <Tab to="/" label="首页" end />
             <Tab to="/categories" label="分类" />
-            <Tab to="/settings" label="设置" end />
+            <Tab to="/me" label="我的" />
           </div>
         </nav>
       </div>

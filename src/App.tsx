@@ -7,6 +7,7 @@ import { DetailPage } from "@/pages/DetailPage";
 import { EditPage } from "@/pages/EditPage";
 import { HomePage } from "@/pages/HomePage";
 import { ListPage } from "@/pages/ListPage";
+import { AboutNotePage, CalendarNotePage, MinePage } from "@/pages/MinePage";
 import { SettingsPage } from "@/pages/SettingsPage";
 
 export default function App() {
@@ -18,8 +19,12 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/categories/:kind" element={<ListPage scope="category" />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/about" element={<Navigate to="/settings" replace />} />
+          <Route path="/me" element={<MinePage />} />
+          <Route path="/me/settings" element={<SettingsPage />} />
+          <Route path="/me/calendar" element={<CalendarNotePage />} />
+          <Route path="/me/about" element={<AboutNotePage />} />
+          <Route path="/settings" element={<Navigate to="/me/settings" replace />} />
+          <Route path="/about" element={<Navigate to="/me/about" replace />} />
           <Route path="/items/new" element={<EditPage />} />
           <Route path="/items/:id/edit" element={<EditPage />} />
           <Route path="/items/:id" element={<DetailPage />} />
