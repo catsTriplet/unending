@@ -14,12 +14,20 @@ export interface CheckInRecord {
   checkedAt: string;
 }
 
+/** Metadata for a photo stored on this device. The image bytes live in the photo store, not on the item. */
+export interface Attachment {
+  id: string;
+  createdAt: string;
+  name: string;
+}
+
 export interface Item {
   id: string;
   name: string;
   kind: ItemKind;
   notes: string;
   photoId: string | null;
+  attachments: Attachment[];
   reminderLeads: LeadDays[];
   /** When set, reminders use this date instead of the computed one. */
   expiryOverride: string | null;

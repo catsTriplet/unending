@@ -4,6 +4,7 @@ import { computeExpiry, expiryPhrase, formatChineseDate, kindLabel, matchesStatu
 import type { ItemKind, StatusFilter } from "@/domain";
 import { useNow } from "@/clock";
 import { useDb } from "@/state/hooks";
+import { PhotoThumb } from "@/components/PhotoThumb";
 import { cn } from "@/lib/utils";
 
 const STATUSES: { id: StatusFilter; label: string }[] = [
@@ -74,8 +75,9 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
             : null;
           const meta = [kind ? null : kindLabel(item.kind), expiry ? formatChineseDate(expiry) : null, stockHint].filter(Boolean).join(" · ");
           return (
-            <Link key={item.id} to={`/items/${item.id}`} className="mb-2.5 flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5">
-              <span className="min-w-0">
+            <Link key={item.id} to={`/items/${item.id}`} className="mb-2.5 flex items-center gap-3 rounded-2xl bg-card px-4 py-3.5">
+              <PhotoThumb photoId={item.photoId} />
+              <span className="min-w-0 flex-1">
                 <span className="block truncate">{item.name}</span>
                 {meta ? <span className="mt-0.5 block text-xs text-muted-foreground">{meta}</span> : null}
               </span>

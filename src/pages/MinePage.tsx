@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { BackupPanel } from "@/components/BackupPanel";
 import { useToast } from "@/components/toast";
 import { CATEGORY_ORDER, summarizeCategory } from "./categorySummary";
 
@@ -56,6 +57,10 @@ export function MinePage() {
           </div>
         ))}
       </section>
+
+      <div className="mb-6">
+        <BackupPanel />
+      </div>
 
       <nav>
         <Row to="/me/settings">设置</Row>

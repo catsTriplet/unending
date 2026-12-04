@@ -10,6 +10,7 @@ import {
 import type { HomeCard, TodayDose } from "@/domain";
 import { useNow } from "@/clock";
 import { useDb } from "@/state/hooks";
+import { PhotoThumb } from "@/components/PhotoThumb";
 import { performCheckIn, performUndo } from "@/storage/db";
 import { useToast } from "@/components/toast";
 import { CATEGORY_ORDER, summarizeCategory } from "./categorySummary";
@@ -110,8 +111,9 @@ export function HomePage() {
                   ? `剩余 ${stock.remainingTimes ?? 0} 次`
                   : `剩余 ${stock.remainingDoseDays ?? 0} 天`;
                 return (
-                  <Link key={card.item.id} to={`/items/${card.item.id}`} className="flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5">
-                    <span className="min-w-0">
+                  <Link key={card.item.id} to={`/items/${card.item.id}`} className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3.5">
+                    <PhotoThumb photoId={card.item.photoId} />
+                    <span className="min-w-0 flex-1">
                       <span className="block truncate">{card.item.name}</span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
                     </span>
@@ -138,8 +140,9 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 function ItemLink({ card, today, tone }: { card: HomeCard; today: string; tone: "overdue" | "soon" }) {
   return (
-    <Link to={`/items/${card.item.id}`} className="flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5">
-      <span className="min-w-0">
+    <Link to={`/items/${card.item.id}`} className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3.5">
+      <PhotoThumb photoId={card.item.photoId} />
+      <span className="min-w-0 flex-1">
         <span className="block truncate">{card.item.name}</span>
         <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
       </span>

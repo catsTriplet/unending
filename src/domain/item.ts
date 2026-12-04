@@ -11,6 +11,7 @@ export function createEmptyItem(kind: ItemKind, id: string, nowIso: string): Ite
     kind,
     notes: "",
     photoId: null,
+    attachments: [],
     reminderLeads: [...DEFAULT_LEADS],
     expiryOverride: null,
     openedDate: null,

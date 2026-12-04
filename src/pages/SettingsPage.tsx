@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { LeadDays } from "@/domain";
 import { useSettings } from "@/state/hooks";
 import { saveSettings } from "@/storage/settings";
+import { BackupPanel } from "@/components/BackupPanel";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 
@@ -63,6 +64,10 @@ export function SettingsPage() {
           />
         </label>
       </section>
+
+      <div className="mt-4">
+        <BackupPanel />
+      </div>
     </div>
   );
 }

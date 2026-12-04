@@ -15,7 +15,7 @@ import type { CalendarEvent } from "@/domain";
 import { useNow } from "@/clock";
 import { deletePhoto } from "@/photos/db";
 import { downloadIcs } from "@/reminders/download";
-import { useDb, usePhotoUrl } from "@/state/hooks";
+import { useDb } from "@/state/hooks";
 import { findCheckIn } from "@/domain";
 import { markRewrite, performCheckIn, performUndo, recordWritten, removeItem } from "@/storage/db";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { ExportDialog } from "@/components/ExportDialog";
 import { KindBadge } from "@/components/KindBadge";
+import { PhotoGallery } from "@/components/PhotoGallery";
 import { useToast } from "@/components/toast";
 
 export function DetailPage() {
@@ -37,7 +38,6 @@ export function DetailPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const item = db.items.find((entry) => entry.id === id);
-  const photo = usePhotoUrl(item?.photoId ?? null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [queue, setQueue] = useState<CalendarEvent[]>([]);
@@ -82,7 +82,7 @@ export function DetailPage() {
         <Link to="/items" className="inline-flex min-h-11 items-center text-sm text-muted-foreground">返回</Link>
         <Link to={`/items/${item.id}/edit`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary">编辑</Link>
       </div>
-      {photo ? <img src={photo} alt={`${item.name}的参考照片`} className="h-52 w-full rounded-2xl object-cover" /> : null}
+      <PhotoGallery attachments={item.attachments} />
       <div>
         <KindBadge kind={item.kind} />
         <h1 className="mt-2 text-xl leading-snug">{item.name}</h1>
@@ -226,7 +226,9 @@ export function DetailPage() {
               variant="destructive"
               className="h-11"
               onClick={() => {
-                if (item.photoId) void deletePhoto(item.photoId).catch(() => undefined);
+                const photoIds = new Set(item.attachments.map((attachment) => attachment.id));
+                if (item.photoId) photoIds.add(item.photoId);
+                for (const photoId of photoIds) void deletePhoto(photoId).catch(() => undefined);
                 removeItem(item.id);
                 toast("已从本机删除");
                 navigate("/items", { replace: true });

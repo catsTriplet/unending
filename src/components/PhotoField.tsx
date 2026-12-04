@@ -1,33 +1,48 @@
 import { useRef, useState } from "react";
+import { MAX_ATTACHMENTS, attachmentName } from "@/domain";
+import type { Attachment } from "@/domain";
 import { compressImage } from "@/photos/compress";
 import { deletePhoto, savePhoto } from "@/photos/db";
-import { usePhotoUrl } from "@/state/hooks";
 import { Button } from "@/components/ui/button";
+import { PhotoGallery } from "./PhotoGallery";
 
 export function PhotoField({
-  photoId,
+  attachments,
   onChange,
 }: {
-  photoId: string | null;
-  onChange: (photoId: string | null) => void;
+  attachments: readonly Attachment[];
+  onChange: (attachments: Attachment[]) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const preview = usePhotoUrl(photoId);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const full = attachments.length >= MAX_ATTACHMENTS;
 
-  async function onFile(file: File | undefined) {
-    if (!file) return;
+  async function onFiles(files: FileList | undefined) {
+    if (!files || files.length === 0) return;
+    const room = MAX_ATTACHMENTS - attachments.length;
+    if (room <= 0) {
+      setError(`最多 ${MAX_ATTACHMENTS} 张照片`);
+      return;
+    }
+    const selected = [...files].slice(0, room);
     setBusy(true);
-    setError(null);
+    setError(files.length > room ? `最多 ${MAX_ATTACHMENTS} 张，多出来的没有加入` : null);
+    let next = attachments.slice();
+    let failed: string | null = null;
     try {
-      const blob = await compressImage(file);
-      const id = crypto.randomUUID();
-      await savePhoto(id, blob);
-      if (photoId) void deletePhoto(photoId).catch(() => undefined);
-      onChange(id);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "照片没有保存");
+      for (const file of selected) {
+        try {
+          const blob = await compressImage(file);
+          const id = crypto.randomUUID();
+          await savePhoto(id, blob);
+          next = [...next, { id, createdAt: new Date().toISOString(), name: attachmentName(file.name) }];
+        } catch (caught) {
+          failed = caught instanceof Error ? caught.message : "照片没有保存";
+        }
+      }
+      if (next.length !== attachments.length) onChange(next);
+      if (failed) setError(failed);
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -36,40 +51,32 @@ export function PhotoField({
 
   return (
     <div className="grid gap-2">
-      {preview ? (
-        <img src={preview} alt="物品参考照片" className="h-44 w-full rounded-xl object-cover" />
-      ) : (
-        <div className="flex h-28 items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">
-          还没有参考照片
+      {attachments.length === 0 ? (
+        <div className="flex h-24 items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">
+          还没有照片
         </div>
+      ) : (
+        <PhotoGallery
+          attachments={attachments}
+          onRemove={(id) => {
+            void deletePhoto(id).catch(() => undefined);
+            onChange(attachments.filter((attachment) => attachment.id !== id));
+          }}
+        />
       )}
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" className="h-10 flex-1" disabled={busy} onClick={() => inputRef.current?.click()}>
-          {busy ? "正在处理…" : photoId ? "换一张照片" : "拍照或从相册选择"}
-        </Button>
-        {photoId ? (
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-10"
-            onClick={() => {
-              void deletePhoto(photoId).catch(() => undefined);
-              onChange(null);
-            }}
-          >
-            移除
-          </Button>
-        ) : null}
-      </div>
+      <Button type="button" variant="outline" className="h-10" disabled={busy || full} onClick={() => inputRef.current?.click()}>
+        {busy ? "正在处理…" : attachments.length > 0 ? "再加照片" : "拍照或从相册选择"}
+      </Button>
       <input
         ref={inputRef}
         type="file"
         accept="image/*"
+        multiple
         className="hidden"
-        onChange={(event) => void onFile(event.target.files?.[0])}
+        onChange={(event) => void onFiles(event.target.files ?? undefined)}
       />
       <p className="text-xs leading-relaxed text-muted-foreground">
-        照片只保存在这台设备上，用来认物品。不会识别照片，也不会改到期日。
+        照片只保存在这台设备上，可以是收据、说明书或包装。不会识别照片，也不会改到期日。最多 {MAX_ATTACHMENTS} 张。
       </p>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>
