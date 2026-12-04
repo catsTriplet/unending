@@ -264,7 +264,7 @@ export function ItemForm({
               className="h-10 bg-background"
               onClick={() => onChange({ ...draft, expiryOverride: expiry.computed ?? today })}
             >
-              改用别的到期日
+              {draft.kind === "reminder" ? "改用别的提醒日" : "改用别的到期日"}
             </Button>
           ) : (
             <div className="grid gap-2">
@@ -360,7 +360,7 @@ export function ItemForm({
         </Section>
       ) : null}
 
-      <Section title="提前提醒" hint="到期日当天上午 9 点，以及你勾选的提前几天。已经过去的提醒日不会再生成。">
+      <Section title="提前提醒" hint={draft.kind === "reminder" ? "没填时间时，当天上午 9 点提醒；也可以再提前几天。已经过去的日期不会再生成。" : "到期日当天上午 9 点，以及你勾选的提前几天。已经过去的提醒日不会再生成。"}>
         {([7, 3, 0] as LeadDays[]).map((lead) => (
           <label key={lead} className="flex items-center gap-3 text-sm">
             <Checkbox checked={draft.reminderLeads.includes(lead)} onCheckedChange={(checked) => setLead(lead, checked === true)} />
