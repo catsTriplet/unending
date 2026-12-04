@@ -1,66 +1,72 @@
 import { useState } from "react";
-import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { computeExpiry, expiryPhrase, formatChineseDate, matchesStatus, sortForList, stockSnapshot } from "@/domain";
+import { Link, useParams } from "react-router-dom";
+import { computeExpiry, expiryPhrase, formatChineseDate, kindLabel, matchesStatus, sortForList, stockSnapshot } from "@/domain";
 import type { ItemKind, StatusFilter } from "@/domain";
 import { useNow } from "@/clock";
 import { useDb } from "@/state/hooks";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { KindBadge } from "@/components/KindBadge";
-
-const KINDS: { id: "all" | ItemKind; label: string }[] = [
-  { id: "all", label: "全部" },
-  { id: "food", label: "食品" },
-  { id: "cosmetic", label: "化妆品" },
-  { id: "medicine", label: "药品" },
-  { id: "appliance", label: "家电" },
-];
 
 const STATUSES: { id: StatusFilter; label: string }[] = [
-  { id: "all", label: "不限" },
+  { id: "all", label: "全部" },
   { id: "overdue", label: "已过期" },
   { id: "upcoming", label: "即将到期" },
   { id: "later", label: "7天外" },
   { id: "lowStock", label: "库存不足" },
 ];
 
-export function ListPage() {
+const KINDS = new Set<ItemKind>(["food", "cosmetic", "medicine", "appliance"]);
+
+export function ListPage({ scope }: { scope: "all" | "category" }) {
+  const params = useParams();
+  const kind = scope === "category" && params.kind && KINDS.has(params.kind as ItemKind) ? (params.kind as ItemKind) : null;
   const db = useDb();
   const { today } = useNow();
-  const [kind, setKind] = useState<(typeof KINDS)[number]["id"]>("all");
   const [status, setStatus] = useState<StatusFilter>("all");
-  const items = sortForList(
-    db.items.filter((item) => (kind === "all" || item.kind === kind) && matchesStatus(item, status, today)),
-  );
+
+  if (scope === "category" && !kind) {
+    return (
+      <div>
+        <Link to="/categories" className="inline-flex h-11 items-center text-sm text-muted-foreground">返回分类</Link>
+        <p className="mt-6 text-sm">没有这个分类。</p>
+      </div>
+    );
+  }
+
+  const pool = db.items.filter((item) => (kind ? item.kind === kind : true));
+  const items = sortForList(pool.filter((item) => matchesStatus(item, status, today)));
+  const title = kind ? kindLabel(kind) : "全部记录";
 
   return (
-    <div className="grid gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold">全部记录</h1>
-        <Button asChild className="h-10">
-          <Link to="/items/new">添加</Link>
-        </Button>
-      </div>
-      <ChipRow>
-        {KINDS.map((option) => (
-          <Chip key={option.id} active={kind === option.id} onClick={() => setKind(option.id)}>{option.label}</Chip>
-        ))}
-      </ChipRow>
-      <ChipRow>
+    <div>
+      <header className="mb-6">
+        <Link to="/categories" className="inline-flex h-11 items-center text-sm text-muted-foreground">分类</Link>
+        <div className="mt-2 flex items-end justify-between gap-4">
+          <h1 className="text-[2rem] leading-none font-normal tracking-tight">{title}</h1>
+          <Link to="/items/new" className="inline-flex h-11 items-center px-1 text-sm">记一笔</Link>
+        </div>
+      </header>
+      <div className="mb-4 flex gap-4 overflow-x-auto pb-1 text-sm">
         {STATUSES.map((option) => (
-          <Chip key={option.id} active={status === option.id} onClick={() => setStatus(option.id)}>{option.label}</Chip>
+          <button
+            key={option.id}
+            type="button"
+            onClick={() => setStatus(option.id)}
+            className={cn(
+              "inline-flex h-11 shrink-0 items-center",
+              status === option.id ? "border-b border-foreground text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {option.label}
+          </button>
         ))}
-      </ChipRow>
-      {db.items.length === 0 ? (
-        <p className="rounded-2xl border bg-card px-4 py-8 text-center text-sm leading-relaxed text-muted-foreground">
-          还没有记录。点右上角的添加，写第一条。
-        </p>
+      </div>
+      {pool.length === 0 ? (
+        <p className="pt-6 text-sm leading-relaxed text-muted-foreground">这里还是空的。</p>
       ) : null}
-      {db.items.length > 0 && items.length === 0 ? (
-        <p className="rounded-2xl border bg-card px-4 py-8 text-center text-sm text-muted-foreground">没有符合的记录</p>
+      {pool.length > 0 && items.length === 0 ? (
+        <p className="pt-6 text-sm text-muted-foreground">没有符合的记录</p>
       ) : null}
-      <div className="grid gap-2">
+      <div>
         {items.map((item) => {
           const expiry = computeExpiry(item).effective;
           const stock = item.kind === "medicine" ? stockSnapshot(item, today) : null;
@@ -69,41 +75,18 @@ export function ListPage() {
               ? `剩余 ${stock.remainingTimes} 次`
               : `剩余 ${stock.remainingDoseDays} 天`
             : null;
+          const meta = [kind ? null : kindLabel(item.kind), expiry ? formatChineseDate(expiry) : null, stockHint].filter(Boolean).join(" · ");
           return (
-            <Link key={item.id} to={`/items/${item.id}`} className="flex items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate font-medium">{item.name}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <KindBadge kind={item.kind} />
-                  {expiry ? <span className="text-xs text-muted-foreground">{formatChineseDate(expiry)}</span> : null}
-                  {stockHint ? <span className="text-xs text-muted-foreground">{stockHint}</span> : null}
-                </div>
-              </div>
-              <p className="shrink-0 text-sm font-medium">{expiryPhrase(expiry, today)}</p>
+            <Link key={item.id} to={`/items/${item.id}`} className="flex items-baseline justify-between gap-4 border-b border-border/70 py-3.5">
+              <span className="min-w-0">
+                <span className="block truncate">{item.name}</span>
+                {meta ? <span className="mt-0.5 block text-xs text-muted-foreground">{meta}</span> : null}
+              </span>
+              <span className="shrink-0 text-sm">{expiryPhrase(expiry, today)}</span>
             </Link>
           );
         })}
       </div>
     </div>
-  );
-}
-
-function ChipRow({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap gap-2">{children}</div>;
-}
-
-function Chip({ active, children, onClick }: { active: boolean; children: ReactNode; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "h-9 rounded-full border px-3 text-sm",
-        active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card",
-      )}
-    >
-      {children}
-    </button>
   );
 }

@@ -153,6 +153,10 @@ export function performCheckIn(id: string, slot: string, today: string, nowIso: 
   return result;
 }
 
+export function clearRecords() {
+  emit({ items: [], exports: [], rewriteIds: [] });
+}
+
 export function performUndo(id: string, slot: string, today: string, nowIso: string): UndoResult | { ok: false; reason: "missing" } {
   const current = snapshot.items.find((item) => item.id === id);
   if (!current) return { ok: false, reason: "missing" };

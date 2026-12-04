@@ -15,6 +15,7 @@ import { useNow } from "@/clock";
 import { downloadIcs } from "@/reminders/download";
 import { useDb } from "@/state/hooks";
 import { markRewrite, recordWritten, saveItem } from "@/storage/db";
+import { getSettings } from "@/storage/settings";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -62,19 +63,32 @@ export function EditPage() {
   if (!draft) {
     return (
       <div className="grid gap-3">
-        <h1 className="text-lg font-semibold">添加一条</h1>
-        <p className="text-sm leading-relaxed text-muted-foreground">先选种类。日期都可以之后再改。</p>
+        <h1 className="text-[2rem] leading-none font-normal tracking-tight">记一笔</h1>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">先选种类。日期都可以之后再改。</p>
+        <div className="mt-6">
         {KINDS.map((option) => (
           <button
             key={option.kind}
             type="button"
-            className="rounded-2xl border bg-card px-4 py-4 text-left"
-            onClick={() => setDraft(createEmptyItem(option.kind, crypto.randomUUID(), new Date().toISOString()))}
+            className="flex w-full items-baseline justify-between gap-4 border-b border-border/70 py-4 text-left"
+            onClick={() => {
+              const settings = getSettings();
+              const item = createEmptyItem(option.kind, crypto.randomUUID(), new Date().toISOString());
+              setDraft({
+                ...item,
+                reminderLeads: [...settings.reminderLeads],
+                lowStockMode: settings.lowStockMode,
+                lowStockThreshold: settings.lowStockThreshold,
+              });
+            }}
           >
-            <span className="font-medium">{kindLabel(option.kind)}</span>
-            <span className="mt-1 block text-sm text-muted-foreground">{option.text}</span>
+            <span>
+              <span className="block">{kindLabel(option.kind)}</span>
+              <span className="mt-1 block text-sm text-muted-foreground">{option.text}</span>
+            </span>
           </button>
         ))}
+        </div>
       </div>
     );
   }
@@ -126,8 +140,8 @@ export function EditPage() {
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold">{id ? "编辑" : "添加"}</h1>
-        <Link to={id ? `/items/${id}` : "/"} className="inline-flex min-h-11 items-center px-1 text-sm text-muted-foreground">返回</Link>
+        <h1 className="text-[2rem] leading-none font-normal tracking-tight">{id ? "编辑" : "记下"}</h1>
+        <Link to={id ? `/items/${id}` : "/categories"} className="inline-flex h-11 items-center text-sm text-muted-foreground">返回</Link>
       </div>
       <ItemForm
         key={draft.id}

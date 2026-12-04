@@ -85,11 +85,11 @@ export function DetailPage() {
       {photo ? <img src={photo} alt={`${item.name}的参考照片`} className="h-52 w-full rounded-2xl object-cover" /> : null}
       <div>
         <KindBadge kind={item.kind} />
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">{item.name}</h1>
+        <h1 className="mt-2 text-[2rem] font-normal tracking-tight">{item.name}</h1>
       </div>
-      <section className="rounded-2xl border bg-card px-4 py-4">
-        <p className="text-sm text-muted-foreground">到期日</p>
-        <p className="mt-1 text-2xl font-semibold">{expiry.effective ? formatChineseDate(expiry.effective) : "未设置"}</p>
+      <section className="border-y border-border/80 py-4">
+        <p className="text-xs text-muted-foreground">到期日</p>
+        <p className="mt-1 text-[1.75rem] font-normal">{expiry.effective ? formatChineseDate(expiry.effective) : "未设置"}</p>
         <p className="mt-1 text-sm">{expiryPhrase(expiry.effective, today)}</p>
         {expiry.overridden && expiry.computed ? (
           <p className="mt-2 text-sm text-muted-foreground">按规则原本是 {formatChineseDate(expiry.computed)}，你改成了上面的日期。</p>

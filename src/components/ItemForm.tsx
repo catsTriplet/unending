@@ -237,7 +237,7 @@ export function ItemForm({
         </Section>
       ) : null}
 
-      <section className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-4">
+      <section className="border-y border-border/80 px-1 py-4">
         <p className="text-sm text-muted-foreground">算出来的日期</p>
         <p className="mt-1 text-2xl font-semibold tracking-tight">
           {expiry.effective ? formatChineseDate(expiry.effective) : "还没有到期日"}

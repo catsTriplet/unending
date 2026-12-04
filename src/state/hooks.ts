@@ -2,9 +2,14 @@ import { useEffect, useState } from "react";
 import { useSyncExternalStore } from "react";
 import { loadPhoto } from "@/photos/db";
 import { getSnapshot, subscribe } from "@/storage/db";
+import { getSettings, subscribeSettings } from "@/storage/settings";
 
 export function useDb() {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+export function useSettings() {
+  return useSyncExternalStore(subscribeSettings, getSettings, getSettings);
 }
 
 export function usePhotoUrl(photoId: string | null): string | null {

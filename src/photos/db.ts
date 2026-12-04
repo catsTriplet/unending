@@ -41,3 +41,7 @@ export function loadPhoto(id: string): Promise<Blob | null> {
 export function deletePhoto(id: string): Promise<void> {
   return withStore("readwrite", (store) => store.delete(id)).then(() => undefined);
 }
+
+export function deleteAllPhotos(): Promise<void> {
+  return withStore("readwrite", (store) => store.clear()).then(() => undefined);
+}
