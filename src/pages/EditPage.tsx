@@ -76,8 +76,8 @@ export function EditPage() {
   if (!draft) {
     return (
       <div className="grid gap-3">
-        <h1 className="text-base">记一笔</h1>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">先选种类。日期都可以之后再改。</p>
+        <button type="button" onClick={() => navigate(-1)} className="inline-flex h-11 w-fit items-center text-sm text-muted-foreground">返回</button>
+        <p className="text-sm leading-relaxed text-muted-foreground">先选种类。日期都可以之后再改。</p>
         <div className="mt-4">
         {KINDS.map((option) => (
           <button
@@ -152,8 +152,7 @@ export function EditPage() {
 
   return (
     <div className="grid gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-base">{id ? "编辑" : draft.kind === "reminder" ? "新建提醒" : "记下"}</h1>
+      <div>
         <Link
           to={id ? `/items/${id}` : draft.kind === "reminder" ? "/reminders" : "/categories"}
           className="inline-flex h-11 items-center text-sm text-muted-foreground"

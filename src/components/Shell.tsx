@@ -1,12 +1,30 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function Shell({ children }: { children: ReactNode }) {
+  const action = composeAction(useLocation().pathname);
   return (
     <div className="min-h-dvh bg-[#100e0c] text-foreground">
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-background">
-        <main className="flex-1 px-6 pt-5 pb-28">{children}</main>
+        <main className={cn("flex-1 px-6 pt-5", action ? "pb-40" : "pb-28")}>{children}</main>
+        {action ? (
+          <div className="pointer-events-none fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-full max-w-lg -translate-x-1/2 px-6">
+            <div className="flex justify-end">
+              <Link
+                to={action.to}
+                className={cn(
+                  "pointer-events-auto inline-flex h-11 items-center rounded-full px-4 text-sm shadow-lg shadow-black/50",
+                  action.solid
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-primary/40 bg-background text-primary",
+                )}
+              >
+                {action.label}
+              </Link>
+            </div>
+          </div>
+        ) : null}
         <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-lg -translate-x-1/2 border-t border-border/80 bg-background/95 backdrop-blur">
           <div className="grid grid-cols-4 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
             <Tab to="/" label="首页" end />
@@ -18,6 +36,12 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
+}
+
+function composeAction(pathname: string): { to: string; label: string; solid: boolean } | null {
+  if (pathname === "/" || pathname === "/categories") return { to: "/items/new", label: "记一笔", solid: false };
+  if (pathname === "/reminders") return { to: "/items/new?kind=reminder", label: "新建", solid: true };
+  return null;
 }
 
 function Tab({ to, label, end }: { to: string; label: string; end?: boolean }) {

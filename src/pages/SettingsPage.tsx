@@ -23,10 +23,7 @@ export function SettingsPage() {
 
   return (
     <div>
-      <header className="mb-5 flex items-center justify-between gap-3">
-        <h1 className="text-base">设置</h1>
-        <Link to="/me" className="inline-flex h-11 shrink-0 items-center text-sm text-muted-foreground">返回</Link>
-      </header>
+      <Link to="/me" className="mb-4 inline-flex h-11 items-center text-sm text-muted-foreground">返回</Link>
 
       <section className="mb-4 rounded-3xl bg-card px-4 py-4">
         <h2 className="text-xs text-muted-foreground">新建时的提前提醒</h2>

@@ -10,12 +10,6 @@ export function CategoriesPage() {
 
   return (
     <div>
-      <header className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-sm text-muted-foreground">分类</h1>
-        <Link to="/items/new" className="inline-flex h-10 shrink-0 items-center rounded-full border border-primary/40 px-3.5 text-sm text-primary">
-          记一笔
-        </Link>
-      </header>
       <div className="grid gap-2.5">
         {summaries.map((summary) => (
           <Link key={summary.kind} to={`/categories/${summary.kind}`} className="flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-4">

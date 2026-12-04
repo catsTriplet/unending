@@ -33,11 +33,7 @@ export function MinePage() {
 
   return (
     <div>
-      <header className="mb-4">
-        <h1 className="text-sm leading-none text-muted-foreground">我的</h1>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">数据只留在这台设备上，不用账号。</p>
-      </header>
-
+      <p className="mb-3 text-sm leading-relaxed text-muted-foreground">数据只留在这台设备上，不用账号。</p>
       <section className="mb-4 rounded-3xl bg-card px-4 py-4">
         <p className="text-xs text-muted-foreground">记录</p>
         <p className="mt-1 text-4xl font-normal tabular-nums text-primary">{db.items.length}</p>
@@ -102,7 +98,7 @@ export function MinePage() {
 
 export function CalendarNotePage() {
   return (
-    <NotePage title="日历与提醒">
+    <NotePage>
       <p>
         保存并导出时，未央会下载一份 ICS 日历文件。用手机或电脑的日历打开它，才会真正提醒。这个浏览器版本不能直接写入系统日历。
       </p>
@@ -115,20 +111,17 @@ export function CalendarNotePage() {
 
 export function AboutNotePage() {
   return (
-    <NotePage title="关于未央">
+    <NotePage>
       <p>未央把开封食品、化妆品、药品和家电保修记在这台设备上。没有账号，也不会上传。没有广告，没有会员。</p>
       <p>药品的时间和用量由你填写，按你已经在用的安排提醒。这里只帮你记住，不判断该怎么吃。</p>
     </NotePage>
   );
 }
 
-function NotePage({ title, children }: { title: string; children: ReactNode }) {
+function NotePage({ children }: { children: ReactNode }) {
   return (
     <div>
-      <header className="mb-5 flex items-center justify-between gap-3">
-        <h1 className="text-base">{title}</h1>
-        <Link to="/me" className="inline-flex h-11 shrink-0 items-center text-sm text-muted-foreground">返回</Link>
-      </header>
+      <Link to="/me" className="mb-4 inline-flex h-11 items-center text-sm text-muted-foreground">返回</Link>
       <div className="grid gap-4 text-sm leading-relaxed text-muted-foreground">{children}</div>
     </div>
   );

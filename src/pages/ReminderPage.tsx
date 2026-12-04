@@ -80,13 +80,6 @@ export function ReminderPage() {
 
   return (
     <div>
-      <header className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-sm text-muted-foreground">提醒</h1>
-        <Link to="/items/new?kind=reminder" className="inline-flex h-10 shrink-0 items-center rounded-full bg-primary px-3.5 text-sm text-primary-foreground">
-          新建
-        </Link>
-      </header>
-
       <button type="button" onClick={openExport} className="mb-5 flex w-full items-center justify-between rounded-2xl bg-card px-4 py-3.5 text-left">
         <span className="text-sm">{prompt === "renew" ? "服药提醒的 14 天快写完了" : prompt === "rewrite" ? "还有提醒没写进日历" : "导出日历文件"}</span>
         <span className="text-sm text-primary">{prompt === "renew" ? "续写" : "补写"}</span>

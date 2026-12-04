@@ -79,7 +79,7 @@ export function DetailPage() {
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between">
-        <Link to="/items" className="inline-flex min-h-11 items-center text-sm text-muted-foreground">全部记录</Link>
+        <Link to="/items" className="inline-flex min-h-11 items-center text-sm text-muted-foreground">返回</Link>
         <Link to={`/items/${item.id}/edit`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary">编辑</Link>
       </div>
       {photo ? <img src={photo} alt={`${item.name}的参考照片`} className="h-52 w-full rounded-2xl object-cover" /> : null}
