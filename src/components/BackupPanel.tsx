@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { buildBackup, parseBackup } from "@/backup/format";
 import type { RestoredBackup } from "@/backup/format";
 import { downloadJson, readJsonFile } from "@/backup/download";
+import { isNativeApp } from "@/native/platform";
 import { useNow } from "@/clock";
 import { useDb, useSettings } from "@/state/hooks";
 import { restoreSnapshot } from "@/storage/db";
@@ -27,7 +28,7 @@ export function BackupPanel() {
   const [pending, setPending] = useState<RestoredBackup | null>(null);
   const [fileName, setFileName] = useState("");
 
-  function exportBackup() {
+  async function exportBackup() {
     try {
       const file = buildBackup({
         items: db.items,
@@ -36,9 +37,10 @@ export function BackupPanel() {
         settings,
         exportedAt: new Date().toISOString(),
       });
-      downloadJson(`未央备份-${today}.json`, file);
+      const delivery = await downloadJson(`未央备份-${today}.json`, file);
       setError(null);
-      toast("已下载备份");
+      if (delivery === "cancelled") return;
+      toast(delivery === "shared" ? "已交出备份文件" : "已下载备份");
     } catch {
       setError("备份没有下载");
     }
@@ -78,9 +80,10 @@ export function BackupPanel() {
       <h2 className="text-xs text-muted-foreground">备份</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         导出一份 JSON 到这台设备。里面有条目、提醒、服药记录、库存和设置，以及每张照片属于哪条记录。照片文件仍留在本机，不会上传。
+        {isNativeApp() ? "在手机上会打开系统分享，选择文件或云盘即可保存。" : ""}
       </p>
       <div className="mt-3 grid gap-2">
-        <Button type="button" variant="outline" className="h-11" onClick={exportBackup}>导出备份</Button>
+        <Button type="button" variant="outline" className="h-11" onClick={() => void exportBackup()}>导出备份</Button>
         <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => inputRef.current?.click()}>
           {busy ? "正在读取…" : "从备份导入"}
         </Button>
@@ -88,8 +91,8 @@ export function BackupPanel() {
       <input
         ref={inputRef}
         type="file"
-        accept="application/json,.json"
-        className="hidden"
+        accept={isNativeApp() ? ".json,application/json,application/octet-stream,text/plain" : "application/json,.json"}
+        className="pointer-events-none absolute h-px w-px opacity-0"
         aria-label="选择备份文件"
         onChange={(event) => void onFile(event.target.files?.[0])}
       />

@@ -199,16 +199,23 @@ export function EditPage() {
         calendarWarning={Boolean(baseline && db.exports.some((key) => key.itemId === draft.id))}
         onConfirm={() => {
           const item = pendingItem ?? draft;
-          try {
-            downloadIcs(queue, `未央-${now.today}.ics`);
-            recordWritten(queue.map(toExportKey), now.today, now.time);
-            toast(`已下载 ${queue.length} 条日历事件`);
-          } catch {
-            markRewrite(item.id);
-            toast("导出没有完成，记录已留在本机");
-          }
           setExportOpen(false);
           navigate(`/items/${item.id}`, { replace: true });
+          void (async () => {
+            try {
+              const delivery = await downloadIcs(queue, `未央-${now.today}.ics`);
+              if (delivery === "cancelled") {
+                markRewrite(item.id);
+                toast("已保存。日历还没导出，首页会出现补写");
+                return;
+              }
+              recordWritten(queue.map(toExportKey), now.today, now.time);
+              toast(delivery === "shared" ? `已交出 ${queue.length} 条日历事件` : `已下载 ${queue.length} 条日历事件`);
+            } catch {
+              markRewrite(item.id);
+              toast("导出没有完成，记录已留在本机");
+            }
+          })();
         }}
         onSkip={() => {
           const item = pendingItem ?? draft;

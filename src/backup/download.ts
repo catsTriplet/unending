@@ -1,16 +1,13 @@
+import { deliverTextFile } from "@/native/deliverFile";
+import type { FileDelivery } from "@/native/deliverFile";
+
 const MAX_BACKUP_BYTES = 1_500_000;
 
-export function downloadJson(filename: string, data: unknown) {
+export type { FileDelivery };
+
+export function downloadJson(filename: string, data: unknown): Promise<FileDelivery> {
   const json = JSON.stringify(data, null, 2);
-  const blob = new Blob([json], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  return deliverTextFile(filename, json, "application/json;charset=utf-8");
 }
 
 export async function readJsonFile(file: File): Promise<unknown> {

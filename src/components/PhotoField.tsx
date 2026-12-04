@@ -3,6 +3,7 @@ import { MAX_ATTACHMENTS, attachmentName } from "@/domain";
 import type { Attachment } from "@/domain";
 import { compressImage } from "@/photos/compress";
 import { deletePhoto, savePhoto } from "@/photos/db";
+import { isNativeApp } from "@/native/platform";
 import { Button } from "@/components/ui/button";
 import { PhotoGallery } from "./PhotoGallery";
 
@@ -18,14 +19,14 @@ export function PhotoField({
   const [busy, setBusy] = useState(false);
   const full = attachments.length >= MAX_ATTACHMENTS;
 
-  async function onFiles(files: FileList | undefined) {
-    if (!files || files.length === 0) return;
+  async function onFiles(files: readonly File[]) {
+    if (files.length === 0) return;
     const room = MAX_ATTACHMENTS - attachments.length;
     if (room <= 0) {
       setError(`最多 ${MAX_ATTACHMENTS} 张照片`);
       return;
     }
-    const selected = [...files].slice(0, room);
+    const selected = files.slice(0, room);
     setBusy(true);
     setError(files.length > room ? `最多 ${MAX_ATTACHMENTS} 张，多出来的没有加入` : null);
     let next = attachments.slice();
@@ -49,8 +50,28 @@ export function PhotoField({
     }
   }
 
+  async function addPhotos() {
+    if (!isNativeApp()) {
+      inputRef.current?.click();
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    try {
+      const { pickNativePhotos } = await import("@/native/photos");
+      const files = await pickNativePhotos(MAX_ATTACHMENTS - attachments.length);
+      await onFiles(files);
+    } catch (caught) {
+      const { nativePhotoError } = await import("@/native/photos");
+      const message = nativePhotoError(caught);
+      if (message) setError(message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="grid gap-2">
+    <div className="relative grid gap-2">
       {attachments.length === 0 ? (
         <div className="flex h-24 items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">
           还没有照片
@@ -64,7 +85,7 @@ export function PhotoField({
           }}
         />
       )}
-      <Button type="button" variant="outline" className="h-10" disabled={busy || full} onClick={() => inputRef.current?.click()}>
+      <Button type="button" variant="outline" className="h-10" disabled={busy || full} onClick={() => void addPhotos()}>
         {busy ? "正在处理…" : attachments.length > 0 ? "再加照片" : "拍照或从相册选择"}
       </Button>
       <input
@@ -72,8 +93,8 @@ export function PhotoField({
         type="file"
         accept="image/*"
         multiple
-        className="hidden"
-        onChange={(event) => void onFiles(event.target.files ?? undefined)}
+        className="pointer-events-none absolute h-px w-px opacity-0"
+        onChange={(event) => void onFiles([...(event.target.files ?? [])])}
       />
       <p className="text-xs leading-relaxed text-muted-foreground">
         照片只保存在这台设备上，可以是收据、说明书或包装。不会识别照片，也不会改到期日。最多 {MAX_ATTACHMENTS} 张。

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Shell } from "@/components/Shell";
 import { ToastProvider } from "@/components/toast";
+import { NativeChrome } from "@/native/NativeChrome";
 import { CategoriesPage } from "@/pages/CategoriesPage";
 import { DetailPage } from "@/pages/DetailPage";
 import { EditPage } from "@/pages/EditPage";
@@ -14,6 +15,7 @@ import { SettingsPage } from "@/pages/SettingsPage";
 export default function App() {
   return (
     <ToastProvider>
+      <NativeChrome />
       <Shell>
         <ScrollToTop />
         <Routes>

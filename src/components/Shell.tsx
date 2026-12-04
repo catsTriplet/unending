@@ -17,7 +17,14 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-background text-foreground">
       <SketchDefs />
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-background">
-        <main className={cn("flex-1 px-5 pt-6", action ? "pb-44" : "pb-36")}>{children}</main>
+        <main
+          className={cn(
+            "flex-1 px-5 pt-[max(1.5rem,env(safe-area-inset-top))]",
+            action ? "pb-[calc(11rem+env(safe-area-inset-bottom))]" : "pb-[calc(9rem+env(safe-area-inset-bottom))]",
+          )}
+        >
+          {children}
+        </main>
         {action ? (
           <div className="pointer-events-none fixed bottom-[calc(4.6rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-full max-w-lg -translate-x-1/2 px-5">
             <div className="flex justify-end">
