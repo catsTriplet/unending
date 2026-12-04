@@ -39,7 +39,7 @@ export function SettingsPage() {
       <h1 className="mb-8 text-[2rem] leading-none font-normal tracking-tight">设置</h1>
 
       <section className="mb-10">
-        <h2 className="text-xs text-muted-foreground">新建时的到期提醒</h2>
+        <h2 className="text-xs text-muted-foreground">新建时的提前提醒</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">只影响之后新记的条目。已经记下的不会改。</p>
         <div className="mt-3">
           {LEADS.map((lead) => (
