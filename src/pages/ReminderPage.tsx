@@ -92,7 +92,7 @@ export function ReminderPage() {
             key={option.id}
             type="button"
             onClick={() => setFilter(option.id)}
-            className={cn("inline-flex h-11 shrink-0 items-center", filter === option.id ? "font-medium text-foreground" : "text-muted-foreground")}
+            className={cn("no-ink inline-flex h-11 shrink-0 items-center", filter === option.id ? "font-medium text-foreground" : "text-muted-foreground")}
           >
             {option.label}
           </button>
@@ -149,7 +149,7 @@ export function ReminderPage() {
             <div key={row.item.id} className="flex items-center gap-3 bg-card px-4 py-3.5">
               <PhotoThumb photoId={row.item.photoId} />
               <Link to={`/items/${row.item.id}`} className="min-w-0 flex-1">
-                <p className="truncate">{row.item.name}</p>
+                <p className="truncate font-hand">{row.item.name}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {row.expiry ? expiryPhrase(row.expiry, today) : "未设日期"}
                   {row.item.reminderTime ? ` · ${row.item.reminderTime}` : ""}
@@ -176,7 +176,7 @@ export function ReminderPage() {
               <Link key={card.item.id} to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
                 <PhotoThumb photoId={card.item.photoId} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate">{card.item.name}</span>
+                  <span className="block truncate font-hand">{card.item.name}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
                 </span>
                 <span className="shrink-0 text-sm text-primary">{detail}</span>
@@ -192,7 +192,7 @@ export function ReminderPage() {
             <div key={item.id} className="flex items-center gap-3 bg-card px-4 py-3.5">
               <PhotoThumb photoId={item.photoId} />
               <Link to={`/items/${item.id}`} className="min-w-0 flex-1 text-muted-foreground">
-                <p className="truncate">{item.name}</p>
+                <p className="truncate font-hand">{item.name}</p>
                 <p className="mt-0.5 text-xs">{item.reminderDate ? expiryPhrase(item.reminderDate, today) : "已关闭"}</p>
               </Link>
               <button type="button" className="inline-flex h-10 items-center px-2 text-sm text-muted-foreground" onClick={() => setReminderClosed(item.id, false, new Date().toISOString())}>
@@ -250,7 +250,7 @@ function ItemCard({ card, today, tone }: { card: HomeCard; today: string; tone: 
     <Link to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
       <PhotoThumb photoId={card.item.photoId} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate">{card.item.name}</span>
+        <span className="block truncate font-hand">{card.item.name}</span>
         <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
       </span>
       <span className={tone === "overdue" ? "shrink-0 text-sm text-destructive" : "shrink-0 text-sm"}>{expiryPhrase(card.expiry, today)}</span>
@@ -262,7 +262,7 @@ function DoseCard({ row, onTake, onUndo }: { row: TodayDose; onTake: () => void;
   return (
     <div className="flex items-center justify-between gap-3 bg-card px-4 py-3">
       <Link to={`/items/${row.item.id}`} className="min-w-0">
-        <p className="truncate">{row.item.name}</p>
+        <p className="truncate font-hand">{row.item.name}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">{row.slot}{row.doseLabel ? ` · ${row.doseLabel}` : ""}</p>
       </Link>
       {row.checkedIn ? (

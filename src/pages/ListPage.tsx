@@ -50,7 +50,7 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
             type="button"
             onClick={() => setStatus(option.id)}
             className={cn(
-              "inline-flex h-11 shrink-0 items-center",
+              "no-ink inline-flex h-11 shrink-0 items-center",
               status === option.id ? "font-medium text-foreground" : "text-muted-foreground",
             )}
           >
@@ -79,7 +79,7 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
             <Link key={item.id} to={`/items/${item.id}`} className="flex items-center gap-3 border-b border-border bg-card px-4 py-3.5 last:border-b-0">
               <PhotoThumb photoId={item.photoId} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate">{item.name}</span>
+                <span className="block truncate font-hand">{item.name}</span>
                 {meta ? <span className="mt-0.5 block text-xs text-muted-foreground">{meta}</span> : null}
               </span>
               <span className="shrink-0 text-sm">{expiryPhrase(expiry, today)}</span>

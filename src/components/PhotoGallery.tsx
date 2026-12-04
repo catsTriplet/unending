@@ -78,7 +78,7 @@ function PhotoTile({
           type="button"
           onClick={onRemove}
           aria-label={`移除${label}`}
-          className="absolute -top-1 -right-1 flex size-6 items-center justify-center rounded-full bg-background text-xs text-foreground ring-1 ring-border"
+          className="no-ink absolute -top-1 -right-1 flex size-6 items-center justify-center rounded-full bg-background text-xs text-foreground ring-1 ring-foreground/70"
         >
           ×
         </button>

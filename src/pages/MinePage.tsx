@@ -36,7 +36,7 @@ export function MinePage() {
     <div>
       <p className="mb-5 text-sm leading-relaxed text-muted-foreground">数据只留在这台设备上，不用账号。</p>
       <section className="mb-4 rounded-xl border border-border bg-card px-4 py-4">
-        <p className="text-xs text-muted-foreground">记录</p>
+        <p className="font-hand text-xs text-muted-foreground">记录</p>
         <p className="mt-1 text-4xl font-medium tracking-tight tabular-nums text-foreground">{db.items.length}</p>
         <div className="mt-4 grid grid-cols-2 gap-x-4">
           {summaries.map((summary) => (

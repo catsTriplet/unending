@@ -1,36 +1,46 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { SketchDefs, SketchIcon } from "./Sketch";
+import type { SketchName } from "./Sketch";
+
+const TABS: { to: string; label: string; icon: SketchName; end?: boolean }[] = [
+  { to: "/", label: "首页", icon: "home", end: true },
+  { to: "/reminders", label: "提醒", icon: "bell", end: true },
+  { to: "/categories", label: "分类", icon: "grid" },
+  { to: "/me", label: "我的", icon: "person" },
+];
 
 export function Shell({ children }: { children: ReactNode }) {
   const action = composeAction(useLocation().pathname);
   return (
     <div className="min-h-dvh bg-background text-foreground">
+      <SketchDefs />
       <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-background">
-        <main className={cn("flex-1 px-5 pt-6", action ? "pb-40" : "pb-28")}>{children}</main>
+        <main className={cn("flex-1 px-5 pt-6", action ? "pb-44" : "pb-36")}>{children}</main>
         {action ? (
-          <div className="pointer-events-none fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-full max-w-lg -translate-x-1/2 px-5">
+          <div className="pointer-events-none fixed bottom-[calc(4.6rem+env(safe-area-inset-bottom))] left-1/2 z-30 w-full max-w-lg -translate-x-1/2 px-5">
             <div className="flex justify-end">
               <Link
                 to={action.to}
                 className={cn(
-                  "pointer-events-auto inline-flex h-11 items-center rounded-full px-4 text-sm font-medium",
+                  "sketch-control pointer-events-auto inline-flex h-12 items-center gap-1.5 px-4 text-sm",
                   action.solid
                     ? "bg-primary text-primary-foreground"
-                    : "border border-primary/30 bg-card text-primary",
+                    : "bg-card text-primary",
                 )}
               >
+                <SketchIcon name="plus" className="size-4" />
                 {action.label}
               </Link>
             </div>
           </div>
         ) : null}
-        <nav className="fixed bottom-0 left-1/2 z-40 w-full max-w-lg -translate-x-1/2 border-t border-border bg-card">
-          <div className="grid grid-cols-4 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
-            <Tab to="/" label="首页" end />
-            <Tab to="/reminders" label="提醒" end />
-            <Tab to="/categories" label="分类" />
-            <Tab to="/me" label="我的" />
+        <nav className="sketch-dock fixed bottom-0 left-1/2 z-40 w-full max-w-lg -translate-x-1/2 bg-background">
+          <div className="grid grid-cols-4 pb-[max(0.2rem,env(safe-area-inset-bottom))]">
+            {TABS.map((tab) => (
+              <Tab key={tab.to} to={tab.to} label={tab.label} icon={tab.icon} end={tab.end} />
+            ))}
           </div>
         </nav>
       </div>
@@ -44,13 +54,16 @@ function composeAction(pathname: string): { to: string; label: string; solid: bo
   return null;
 }
 
-function Tab({ to, label, end }: { to: string; label: string; end?: boolean }) {
+function Tab({ to, label, icon, end }: { to: string; label: string; icon: SketchName; end?: boolean }) {
   return (
-    <NavLink to={to} end={end} className="flex h-14 items-center justify-center">
+    <NavLink to={to} end={end} className="flex h-16 items-center justify-center">
       {({ isActive }) => (
-        <span className="flex flex-col items-center gap-1">
-          <span className={cn("text-[14px]", isActive ? "font-medium text-primary" : "text-muted-foreground")}>{label}</span>
-          <span className={cn("size-1 rounded-full", isActive ? "bg-primary" : "bg-transparent")} />
+        <span className={cn("flex flex-col items-center gap-0.5", isActive ? "text-primary" : "text-muted-foreground")}>
+          <SketchIcon name={icon} className="size-5" />
+          <span className="text-[13px] leading-none">{label}</span>
+          <svg viewBox="0 0 28 6" className={cn("h-1.5 w-7", isActive ? "text-primary" : "text-transparent")} fill="none" aria-hidden="true">
+            <path d="M1 3.2 Q7 1 14 3.4 T27 2.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+          </svg>
         </span>
       )}
     </NavLink>

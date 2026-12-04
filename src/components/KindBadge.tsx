@@ -12,7 +12,7 @@ const TONE: Record<ItemKind, string> = {
 
 export function KindBadge({ kind }: { kind: ItemKind }) {
   return (
-    <span className={cn("inline-flex rounded-md px-2 py-0.5 text-xs font-medium", TONE[kind])}>
+    <span className={cn("inline-flex rounded-md px-2 py-0.5 font-hand text-xs", TONE[kind])}>
       {kindLabel(kind)}
     </span>
   );

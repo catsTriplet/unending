@@ -29,11 +29,11 @@ export function HomePage() {
     <div>
       {!hasItems ? (
         <section className="px-1 pt-10">
-          <p className="text-lg font-medium tracking-tight">还没有记下任何东西</p>
+          <p className="font-hand text-lg tracking-tight">还没有记下任何东西</p>
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
             开封的食品、化妆品、药品和家电保修，写在这里就好。数据只留在这台设备上。
           </p>
-          <Link to="/items/new" className="mt-8 inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground">
+          <Link to="/items/new" className="sketch-control mt-8 inline-flex h-11 items-center bg-primary px-5 text-sm text-primary-foreground">
             记第一笔
           </Link>
         </section>
@@ -114,7 +114,7 @@ export function HomePage() {
                   <Link key={card.item.id} to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
                     <PhotoThumb photoId={card.item.photoId} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate">{card.item.name}</span>
+                      <span className="block truncate font-hand">{card.item.name}</span>
                       <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
                     </span>
                     <span className="shrink-0 text-sm text-foreground">{detail}</span>
@@ -143,7 +143,7 @@ function ItemLink({ card, today, tone }: { card: HomeCard; today: string; tone: 
     <Link to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
       <PhotoThumb photoId={card.item.photoId} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate">{card.item.name}</span>
+        <span className="block truncate font-hand">{card.item.name}</span>
         <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
       </span>
       <span className={tone === "overdue" ? "shrink-0 text-sm text-destructive" : "shrink-0 text-sm text-foreground"}>
@@ -157,7 +157,7 @@ function DoseRow({ row, onTake, onUndo }: { row: TodayDose; onTake: () => void; 
   return (
     <div className="flex items-center justify-between gap-3 bg-card px-4 py-3">
       <Link to={`/items/${row.item.id}`} className="min-w-0 py-1">
-        <p className="truncate">{row.item.name}</p>
+        <p className="truncate font-hand">{row.item.name}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {row.slot}
           {row.doseLabel ? ` · ${row.doseLabel}` : ""}
