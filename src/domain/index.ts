@@ -1,4 +1,5 @@
 export type {
+  Attachment,
   CalendarEvent,
   CheckInRecord,
   EventKind,
@@ -17,13 +18,16 @@ export {
   addMinutes,
   daysBetween,
   earlierDate,
+  dateFromParts,
   formatChineseDate,
   formatDate,
   isDateString,
   isValidTime,
   parseDate,
+  splitDateParts,
 } from "./date";
 
+export { MAX_ATTACHMENTS, attachmentName, normalizeAttachments, withAttachments } from "./attachments";
 export { createEmptyItem, DEFAULT_LEADS, kindLabel, kindShortLabel, PRESET_DOSE_UNITS } from "./item";
 export { computeExpiry } from "./expiry";
 export { roundQty, stockSnapshot, uniqueTimeSlots } from "./stock";

@@ -1,7 +1,10 @@
+import { photoRejectReason } from "./limits";
+
 const MAX_EDGE = 1280;
 
 export async function compressImage(file: File): Promise<Blob> {
-  if (!file.type.startsWith("image/")) throw new Error("请选择图片");
+  const reason = photoRejectReason({ type: file.type, size: file.size });
+  if (reason) throw new Error(reason);
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);

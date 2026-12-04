@@ -16,6 +16,7 @@ import type { CalendarEvent, HomeCard, TodayDose } from "@/domain";
 import { useNow } from "@/clock";
 import { downloadIcs } from "@/reminders/download";
 import { useDb } from "@/state/hooks";
+import { PhotoThumb } from "@/components/PhotoThumb";
 import { markRewrite, performCheckIn, performUndo, recordWritten, setReminderClosed } from "@/storage/db";
 import { ExportDialog } from "@/components/ExportDialog";
 import { useToast } from "@/components/toast";
@@ -80,9 +81,9 @@ export function ReminderPage() {
 
   return (
     <div>
-      <button type="button" onClick={openExport} className="mb-5 flex w-full items-center justify-between rounded-2xl bg-card px-4 py-3.5 text-left">
+      <button type="button" onClick={openExport} className="mb-6 flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 text-left">
         <span className="text-sm">{prompt === "renew" ? "服药提醒的 14 天快写完了" : prompt === "rewrite" ? "还有提醒没写进日历" : "导出日历文件"}</span>
-        <span className="text-sm text-primary">{prompt === "renew" ? "续写" : "补写"}</span>
+        <span className="text-sm font-medium text-primary">{prompt === "renew" ? "续写" : "补写"}</span>
       </button>
 
       <div className="mb-5 flex gap-4 overflow-x-auto text-sm">
@@ -91,7 +92,7 @@ export function ReminderPage() {
             key={option.id}
             type="button"
             onClick={() => setFilter(option.id)}
-            className={cn("inline-flex h-11 shrink-0 items-center", filter === option.id ? "border-b border-primary text-primary" : "text-muted-foreground")}
+            className={cn("no-ink inline-flex h-11 shrink-0 items-center", filter === option.id ? "font-medium text-foreground" : "text-muted-foreground")}
           >
             {option.label}
           </button>
@@ -145,9 +146,10 @@ export function ReminderPage() {
       {showPlain && plainRows.length > 0 ? (
         <Group title="普通提醒">
           {plainRows.map((row) => (
-            <div key={row.item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3.5">
-              <Link to={`/items/${row.item.id}`} className="min-w-0">
-                <p className="truncate">{row.item.name}</p>
+            <div key={row.item.id} className="flex items-center gap-3 bg-card px-4 py-3.5">
+              <PhotoThumb photoId={row.item.photoId} />
+              <Link to={`/items/${row.item.id}`} className="min-w-0 flex-1">
+                <p className="truncate font-hand">{row.item.name}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {row.expiry ? expiryPhrase(row.expiry, today) : "未设日期"}
                   {row.item.reminderTime ? ` · ${row.item.reminderTime}` : ""}
@@ -171,9 +173,10 @@ export function ReminderPage() {
             const stock = stockSnapshot(card.item, today);
             const detail = stock.lowStockBasis === "remainingTimes" ? `剩余 ${stock.remainingTimes ?? 0} 次` : `剩余 ${stock.remainingDoseDays ?? 0} 天`;
             return (
-              <Link key={card.item.id} to={`/items/${card.item.id}`} className="flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5">
-                <span className="min-w-0">
-                  <span className="block truncate">{card.item.name}</span>
+              <Link key={card.item.id} to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
+                <PhotoThumb photoId={card.item.photoId} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-hand">{card.item.name}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
                 </span>
                 <span className="shrink-0 text-sm text-primary">{detail}</span>
@@ -186,9 +189,10 @@ export function ReminderPage() {
       {showDone && (closed.length > 0 || doneDoses.length > 0) ? (
         <Group title="已完成">
           {closed.map((item) => (
-            <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3.5">
-              <Link to={`/items/${item.id}`} className="min-w-0 text-muted-foreground">
-                <p className="truncate">{item.name}</p>
+            <div key={item.id} className="flex items-center gap-3 bg-card px-4 py-3.5">
+              <PhotoThumb photoId={item.photoId} />
+              <Link to={`/items/${item.id}`} className="min-w-0 flex-1 text-muted-foreground">
+                <p className="truncate font-hand">{item.name}</p>
                 <p className="mt-0.5 text-xs">{item.reminderDate ? expiryPhrase(item.reminderDate, today) : "已关闭"}</p>
               </Link>
               <button type="button" className="inline-flex h-10 items-center px-2 text-sm text-muted-foreground" onClick={() => setReminderClosed(item.id, false, new Date().toISOString())}>
@@ -234,18 +238,19 @@ export function ReminderPage() {
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mb-6">
-      <h2 className="mb-2.5 px-1 text-xs text-muted-foreground">{title}</h2>
-      <div className="grid gap-2.5">{children}</div>
+    <section className="mb-8">
+      <h2 className="mb-2 px-1 text-[13px] font-medium text-muted-foreground">{title}</h2>
+      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">{children}</div>
     </section>
   );
 }
 
 function ItemCard({ card, today, tone }: { card: HomeCard; today: string; tone: "overdue" | "soon" }) {
   return (
-    <Link to={`/items/${card.item.id}`} className="flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5">
-      <span className="min-w-0">
-        <span className="block truncate">{card.item.name}</span>
+    <Link to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
+      <PhotoThumb photoId={card.item.photoId} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-hand">{card.item.name}</span>
         <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
       </span>
       <span className={tone === "overdue" ? "shrink-0 text-sm text-destructive" : "shrink-0 text-sm"}>{expiryPhrase(card.expiry, today)}</span>
@@ -255,10 +260,10 @@ function ItemCard({ card, today, tone }: { card: HomeCard; today: string; tone: 
 
 function DoseCard({ row, onTake, onUndo }: { row: TodayDose; onTake: () => void; onUndo: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3">
+    <div className="flex items-center justify-between gap-3 bg-card px-4 py-3">
       <Link to={`/items/${row.item.id}`} className="min-w-0">
-        <p className="truncate">{row.item.name}</p>
-        <p className="mt-0.5 text-xs text-primary/90">{row.slot}{row.doseLabel ? ` · ${row.doseLabel}` : ""}</p>
+        <p className="truncate font-hand">{row.item.name}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{row.slot}{row.doseLabel ? ` · ${row.doseLabel}` : ""}</p>
       </Link>
       {row.checkedIn ? (
         <button type="button" onClick={onUndo} className="inline-flex h-10 items-center rounded-full px-3 text-sm text-muted-foreground">撤销</button>

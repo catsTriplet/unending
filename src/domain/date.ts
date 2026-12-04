@@ -38,6 +38,32 @@ export function isDateString(value: string): boolean {
   return isValidDate(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
+export type DatePartState = "empty" | "partial" | "invalid" | "ok";
+
+export interface DatePartResult {
+  state: DatePartState;
+  iso: string | null;
+}
+
+/** Year, then month, then day. Incomplete input does not invent a date. */
+export function dateFromParts(year: string, month: string, day: string): DatePartResult {
+  const y = year.trim();
+  const m = month.trim();
+  const d = day.trim();
+  if (y === "" && m === "" && d === "") return { state: "empty", iso: null };
+  if (y === "" || m === "" || d === "") return { state: "partial", iso: null };
+  if (!/^\d{4}$/.test(y) || !/^\d{1,2}$/.test(m) || !/^\d{1,2}$/.test(d)) return { state: "invalid", iso: null };
+  const parts = { year: Number(y), month: Number(m), day: Number(d) };
+  if (!isValidDate(parts.year, parts.month, parts.day)) return { state: "invalid", iso: null };
+  return { state: "ok", iso: formatDate(parts) };
+}
+
+export function splitDateParts(value: string | null): [string, string, string] {
+  if (!value || !isDateString(value)) return ["", "", ""];
+  const parts = parseDate(value);
+  return [String(parts.year), String(parts.month), String(parts.day)];
+}
+
 /** Add N calendar days. Jan 1 + 7 days = Jan 8. */
 export function addCalendarDays(date: string, days: number): string {
   const parts = parseDate(date);

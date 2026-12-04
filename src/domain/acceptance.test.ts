@@ -100,10 +100,20 @@ describe("calendar day and month addition", () => {
     expect(breakdown.effective).toBe("2026-01-10");
   });
 
-  it("does not change expiry when a reference photo is attached", () => {
-    const food = item("food", { openedDate: "2026-01-01", openedPlusDays: 7, photoId: null });
-    const withPhoto = { ...food, photoId: "photo-1" };
+  it("does not change expiry when photos are attached", () => {
+    const food = item("food", { openedDate: "2026-01-01", openedPlusDays: 7, photoId: null, attachments: [] });
+    const withPhoto = {
+      ...food,
+      photoId: "photo-1",
+      attachments: [{ id: "photo-1", createdAt: food.createdAt, name: "包装.jpg" }],
+    };
     expect(computeExpiry(withPhoto).effective).toBe(computeExpiry(food).effective);
+    const reminder = item("reminder", {
+      reminderDate: "2026-06-10",
+      photoId: "photo-1",
+      attachments: withPhoto.attachments,
+    });
+    expect(computeExpiry(reminder).effective).toBe("2026-06-10");
   });
 });
 

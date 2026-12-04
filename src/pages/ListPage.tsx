@@ -4,6 +4,7 @@ import { computeExpiry, expiryPhrase, formatChineseDate, kindLabel, matchesStatu
 import type { ItemKind, StatusFilter } from "@/domain";
 import { useNow } from "@/clock";
 import { useDb } from "@/state/hooks";
+import { PhotoThumb } from "@/components/PhotoThumb";
 import { cn } from "@/lib/utils";
 
 const STATUSES: { id: StatusFilter; label: string }[] = [
@@ -49,8 +50,8 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
             type="button"
             onClick={() => setStatus(option.id)}
             className={cn(
-              "inline-flex h-11 shrink-0 items-center",
-              status === option.id ? "border-b border-primary text-primary" : "text-muted-foreground",
+              "no-ink inline-flex h-11 shrink-0 items-center",
+              status === option.id ? "font-medium text-foreground" : "text-muted-foreground",
             )}
           >
             {option.label}
@@ -63,7 +64,8 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
       {pool.length > 0 && items.length === 0 ? (
         <p className="pt-6 text-sm text-muted-foreground">没有符合的记录</p>
       ) : null}
-      <div>
+      {items.length > 0 ? (
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
         {items.map((item) => {
           const expiry = computeExpiry(item).effective;
           const stock = item.kind === "medicine" ? stockSnapshot(item, today) : null;
@@ -74,9 +76,10 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
             : null;
           const meta = [kind ? null : kindLabel(item.kind), expiry ? formatChineseDate(expiry) : null, stockHint].filter(Boolean).join(" · ");
           return (
-            <Link key={item.id} to={`/items/${item.id}`} className="mb-2.5 flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3.5">
-              <span className="min-w-0">
-                <span className="block truncate">{item.name}</span>
+            <Link key={item.id} to={`/items/${item.id}`} className="flex items-center gap-3 border-b border-border bg-card px-4 py-3.5 last:border-b-0">
+              <PhotoThumb photoId={item.photoId} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-hand">{item.name}</span>
                 {meta ? <span className="mt-0.5 block text-xs text-muted-foreground">{meta}</span> : null}
               </span>
               <span className="shrink-0 text-sm">{expiryPhrase(expiry, today)}</span>
@@ -84,6 +87,7 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
           );
         })}
       </div>
+      ) : null}
     </div>
   );
 }

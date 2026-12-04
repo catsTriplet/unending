@@ -3,16 +3,16 @@ import type { ItemKind } from "@/domain";
 import { cn } from "@/lib/utils";
 
 const TONE: Record<ItemKind, string> = {
-  food: "bg-primary/15 text-primary",
-  cosmetic: "bg-rose-400/15 text-rose-200",
-  medicine: "bg-sky-300/15 text-sky-100",
-  appliance: "bg-stone-300/15 text-stone-200",
-  reminder: "bg-primary/15 text-primary",
+  food: "bg-[#F6EBE7] text-[#8C4034]",
+  cosmetic: "bg-[#F6E8EA] text-[#8A4E58]",
+  medicine: "bg-[#E7F0EA] text-[#3D684E]",
+  appliance: "bg-[#EEEAE4] text-[#5C564F]",
+  reminder: "bg-[#F6EBE7] text-[#8C4034]",
 };
 
 export function KindBadge({ kind }: { kind: ItemKind }) {
   return (
-    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-medium", TONE[kind])}>
+    <span className={cn("inline-flex rounded-md px-2 py-0.5 font-hand text-xs", TONE[kind])}>
       {kindLabel(kind)}
     </span>
   );

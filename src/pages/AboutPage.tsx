@@ -7,13 +7,13 @@ export function AboutPage() {
       <p className="text-sm leading-relaxed text-muted-foreground">
         未央是记在这台设备上的个人备忘，用来看食品和化妆品的开封期限、药品的到期与服药时间，以及家电保修。
       </p>
-      <section className="rounded-2xl border bg-card px-4 py-4 text-sm leading-relaxed">
+      <section className="rounded-xl border border-border bg-card px-4 py-4 text-sm leading-relaxed">
         <h2 className="font-semibold">数据在这台设备上</h2>
         <p className="mt-2 text-muted-foreground">
           没有账号，也不会上传。记录保存在浏览器本地，照片另外存在本机。清除这个网站的数据后，记录会一起消失。
         </p>
       </section>
-      <section className="rounded-2xl border bg-card px-4 py-4 text-sm leading-relaxed">
+      <section className="rounded-xl border border-border bg-card px-4 py-4 text-sm leading-relaxed">
         <h2 className="font-semibold">日历</h2>
         <p className="mt-2 text-muted-foreground">
           浏览器原型会下载 ICS 日历文件。用手机或电脑的日历打开它，才能真正提醒。这里不能直接写入系统日历。
@@ -22,7 +22,7 @@ export function AboutPage() {
           微信小程序版将支持一键写入系统日历。改过记录或删掉条目之后，已经写进日历的旧事件不会自动取消，需要你自己在日历里删。
         </p>
       </section>
-      <section className="rounded-2xl border bg-card px-4 py-4 text-sm leading-relaxed">
+      <section className="rounded-xl border border-border bg-card px-4 py-4 text-sm leading-relaxed">
         <h2 className="font-semibold">它只帮你记</h2>
         <p className="mt-2 text-muted-foreground">
           药品的每次用量和时间由你填写，按你已经在用的安排提醒。这里只帮你记住，不判断该怎么吃。

@@ -15,7 +15,7 @@ import type { CalendarEvent } from "@/domain";
 import { useNow } from "@/clock";
 import { deletePhoto } from "@/photos/db";
 import { downloadIcs } from "@/reminders/download";
-import { useDb, usePhotoUrl } from "@/state/hooks";
+import { useDb } from "@/state/hooks";
 import { findCheckIn } from "@/domain";
 import { markRewrite, performCheckIn, performUndo, recordWritten, removeItem } from "@/storage/db";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { ExportDialog } from "@/components/ExportDialog";
 import { KindBadge } from "@/components/KindBadge";
+import { PhotoGallery } from "@/components/PhotoGallery";
 import { useToast } from "@/components/toast";
 
 export function DetailPage() {
@@ -37,7 +38,6 @@ export function DetailPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const item = db.items.find((entry) => entry.id === id);
-  const photo = usePhotoUrl(item?.photoId ?? null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [queue, setQueue] = useState<CalendarEvent[]>([]);
@@ -82,7 +82,7 @@ export function DetailPage() {
         <Link to="/items" className="inline-flex min-h-11 items-center text-sm text-muted-foreground">返回</Link>
         <Link to={`/items/${item.id}/edit`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary">编辑</Link>
       </div>
-      {photo ? <img src={photo} alt={`${item.name}的参考照片`} className="h-52 w-full rounded-2xl object-cover" /> : null}
+      <PhotoGallery attachments={item.attachments} />
       <div>
         <KindBadge kind={item.kind} />
         <h1 className="mt-2 text-xl leading-snug">{item.name}</h1>
@@ -96,7 +96,7 @@ export function DetailPage() {
         ) : null}
       </section>
 
-      <section className="grid gap-2 rounded-2xl border bg-card px-4 py-4 text-sm">
+      <section className="grid gap-2 rounded-xl border border-border bg-card px-4 py-4 text-sm">
         <Fact label="提醒" value={leads || "不生成到期日提醒"} />
         <Fact label="已导出" value={`${exported.length} 条`} />
         <Fact label="还未导出" value={`${pending.length} 条`} />
@@ -125,7 +125,7 @@ export function DetailPage() {
       </section>
 
       {item.kind === "medicine" ? (
-        <section className="grid gap-3 rounded-2xl border bg-card px-4 py-4">
+        <section className="grid gap-3 rounded-xl border border-border bg-card px-4 py-4">
           <h2 className="font-semibold">库存和今天</h2>
           <Fact label="填写的到期日" value={showDate(item.typedExpiryDate)} />
           <Fact label="开封日" value={showDate(item.openedDate)} />
@@ -201,7 +201,7 @@ export function DetailPage() {
       )}
 
       {stockDrift && stock.expectedEmptyDate ? (
-        <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm leading-relaxed text-primary">
+        <p className="rounded-xl bg-accent px-4 py-3 text-sm leading-relaxed text-accent-foreground">
           预计用完日现在是 {formatChineseDate(stock.expectedEmptyDate)}。以前导出的日历事件还停在旧日期，不会自动改期。若要更新，请在系统日历里删掉旧事件，再点续写。
         </p>
       ) : null}
@@ -226,7 +226,9 @@ export function DetailPage() {
               variant="destructive"
               className="h-11"
               onClick={() => {
-                if (item.photoId) void deletePhoto(item.photoId).catch(() => undefined);
+                const photoIds = new Set(item.attachments.map((attachment) => attachment.id));
+                if (item.photoId) photoIds.add(item.photoId);
+                for (const photoId of photoIds) void deletePhoto(photoId).catch(() => undefined);
                 removeItem(item.id);
                 toast("已从本机删除");
                 navigate("/items", { replace: true });

@@ -9,6 +9,7 @@ import {
   formatChineseDate,
   isValidTime,
   kindLabel,
+  withAttachments,
 } from "@/domain";
 import type { Item, ItemKind, LeadDays } from "@/domain";
 import { cn } from "@/lib/utils";
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { DateField } from "./DateField";
 import { PhotoField } from "./PhotoField";
 
 const inputClass = "h-11 bg-background text-base md:text-base";
@@ -50,6 +52,7 @@ export function ItemForm({
   const [customWarranty, setCustomWarranty] = useState(
     () => draft.warrantyMonths != null && ![12, 24, 36].includes(draft.warrantyMonths),
   );
+  const [overrideOpen, setOverrideOpen] = useState(draft.expiryOverride != null);
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const errorRef = useRef<HTMLParagraphElement>(null);
@@ -118,9 +121,7 @@ export function ItemForm({
 
       {draft.kind === "reminder" ? (
         <Section title="什么时候提醒" hint="填一个日期。时间可以不填，不填就在当天上午 9 点。">
-          <Field label="日期">
-            <Input className={inputClass} type="date" value={draft.reminderDate ?? ""} onChange={(event) => onChange({ ...draft, reminderDate: event.target.value || null })} />
-          </Field>
+          <DateInput label="日期" value={draft.reminderDate} onChange={(reminderDate) => onChange({ ...draft, reminderDate })} />
           <Field label="时间（可选）">
             <Input className={inputClass} type="time" value={draft.reminderTime ?? ""} onChange={(event) => onChange({ ...draft, reminderTime: event.target.value ? event.target.value.slice(0, 5) : null })} />
           </Field>
@@ -129,9 +130,7 @@ export function ItemForm({
 
       {draft.kind === "food" ? (
         <Section title="什么时候到期" hint="开封天数和包装日期可以只填一个。两个都填时，用较早的那天。">
-          <Field label="开封日期">
-            <Input className={inputClass} type="date" value={draft.openedDate ?? ""} onChange={(event) => onChange({ ...draft, openedDate: event.target.value || null })} />
-          </Field>
+          <DateInput label="开封日期" value={draft.openedDate} onChange={(openedDate) => onChange({ ...draft, openedDate })} />
           <Field label="开封后再放几天">
             <Input
               className={inputClass}
@@ -141,17 +140,13 @@ export function ItemForm({
               onChange={(event) => onChange({ ...draft, openedPlusDays: integerOrNull(event.target.value) })}
             />
           </Field>
-          <Field label="包装上的日期">
-            <Input className={inputClass} type="date" value={draft.packExpiryDate ?? ""} onChange={(event) => onChange({ ...draft, packExpiryDate: event.target.value || null })} />
-          </Field>
+          <DateInput label="包装上的日期" value={draft.packExpiryDate} onChange={(packExpiryDate) => onChange({ ...draft, packExpiryDate })} />
         </Section>
       ) : null}
 
       {draft.kind === "cosmetic" ? (
         <Section title="什么时候到期" hint="按开封日加保质月数，或填未开封期限。两个都填时，用较早的那天。">
-          <Field label="开封日期">
-            <Input className={inputClass} type="date" value={draft.openedDate ?? ""} onChange={(event) => onChange({ ...draft, openedDate: event.target.value || null })} />
-          </Field>
+          <DateInput label="开封日期" value={draft.openedDate} onChange={(openedDate) => onChange({ ...draft, openedDate })} />
           <div className="grid gap-2">
             <span className="text-sm font-medium">开封后保质</span>
             <div className="flex flex-wrap gap-2">
@@ -180,20 +175,14 @@ export function ItemForm({
               </Field>
             ) : null}
           </div>
-          <Field label="未开封期限">
-            <Input className={inputClass} type="date" value={draft.unopenedExpiryDate ?? ""} onChange={(event) => onChange({ ...draft, unopenedExpiryDate: event.target.value || null })} />
-          </Field>
+          <DateInput label="未开封期限" value={draft.unopenedExpiryDate} onChange={(unopenedExpiryDate) => onChange({ ...draft, unopenedExpiryDate })} />
         </Section>
       ) : null}
 
       {draft.kind === "medicine" ? (
         <Section title="什么时候到期" hint="包装上的日期建议填写。不填也可以只记你自己的服药时间。开封天数和填写的日期都有时，用较早的那天。">
-          <Field label="到期日">
-            <Input className={inputClass} type="date" value={draft.typedExpiryDate ?? ""} onChange={(event) => onChange({ ...draft, typedExpiryDate: event.target.value || null })} />
-          </Field>
-          <Field label="开封日期（可选）">
-            <Input className={inputClass} type="date" value={draft.openedDate ?? ""} onChange={(event) => onChange({ ...draft, openedDate: event.target.value || null })} />
-          </Field>
+          <DateInput label="到期日" value={draft.typedExpiryDate} onChange={(typedExpiryDate) => onChange({ ...draft, typedExpiryDate })} />
+          <DateInput label="开封日期（可选）" value={draft.openedDate} onChange={(openedDate) => onChange({ ...draft, openedDate })} />
           <Field label="开封后再放几天（可选）">
             <Input
               className={inputClass}
@@ -208,9 +197,7 @@ export function ItemForm({
 
       {draft.kind === "appliance" ? (
         <Section title="保修到哪一天" hint="按购买日加保修月数，或直接填截止日期。两个都填时，用较早的那天。">
-          <Field label="购买日期">
-            <Input className={inputClass} type="date" value={draft.purchaseDate ?? ""} onChange={(event) => onChange({ ...draft, purchaseDate: event.target.value || null })} />
-          </Field>
+          <DateInput label="购买日期" value={draft.purchaseDate} onChange={(purchaseDate) => onChange({ ...draft, purchaseDate })} />
           <div className="grid gap-2">
             <span className="text-sm font-medium">保修时长</span>
             <div className="flex flex-wrap gap-2">
@@ -242,9 +229,7 @@ export function ItemForm({
               </Field>
             ) : null}
           </div>
-          <Field label="保修截止日期">
-            <Input className={inputClass} type="date" value={draft.warrantyEndDate ?? ""} onChange={(event) => onChange({ ...draft, warrantyEndDate: event.target.value || null })} />
-          </Field>
+          <DateInput label="保修截止日期" value={draft.warrantyEndDate} onChange={(warrantyEndDate) => onChange({ ...draft, warrantyEndDate })} />
         </Section>
       ) : null}
 
@@ -257,21 +242,30 @@ export function ItemForm({
         {expiry.effective ? <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{explainExpiry(draft)}</p> : null}
         {stockTextExplain ? <p className="mt-2 text-sm leading-relaxed">{stockTextExplain}</p> : null}
         <div className="mt-3">
-          {draft.expiryOverride == null ? (
+          {!overrideOpen ? (
             <Button
               type="button"
               variant="outline"
               className="h-10 bg-background"
-              onClick={() => onChange({ ...draft, expiryOverride: expiry.computed ?? today })}
+              onClick={() => {
+                setOverrideOpen(true);
+                onChange({ ...draft, expiryOverride: draft.expiryOverride ?? expiry.computed ?? today });
+              }}
             >
               {draft.kind === "reminder" ? "改用别的提醒日" : "改用别的到期日"}
             </Button>
           ) : (
             <div className="grid gap-2">
-              <Field label="你要使用的到期日">
-                <Input className={inputClass} type="date" value={draft.expiryOverride} onChange={(event) => onChange({ ...draft, expiryOverride: event.target.value || null })} />
-              </Field>
-              <Button type="button" variant="ghost" className="h-10 justify-start px-0" onClick={() => onChange({ ...draft, expiryOverride: null })}>
+              <DateInput label="你要使用的到期日" value={draft.expiryOverride} onChange={(expiryOverride) => onChange({ ...draft, expiryOverride })} />
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-10 justify-start px-0"
+                onClick={() => {
+                  setOverrideOpen(false);
+                  onChange({ ...draft, expiryOverride: null });
+                }}
+              >
                 恢复为计算日期
               </Button>
             </div>
@@ -312,7 +306,7 @@ export function ItemForm({
             <span className="text-sm font-medium">每天这些时间</span>
             <div className="flex flex-wrap gap-2">
               {draft.timeSlots.map((slot) => (
-                <button key={slot} type="button" className="h-9 rounded-full bg-sky-100 px-3 text-sm text-sky-950" onClick={() => removeSlot(slot)}>
+                <button key={slot} type="button" className="h-9 rounded-full bg-secondary px-3 text-sm text-foreground" onClick={() => removeSlot(slot)}>
                   {slot} ×
                 </button>
               ))}
@@ -373,11 +367,11 @@ export function ItemForm({
         <Field label="备注">
           <Textarea value={draft.notes} placeholder="只写给你自己看的话" onChange={(event) => onChange({ ...draft, notes: event.target.value })} />
         </Field>
-        {draft.kind === "reminder" ? null : <PhotoField photoId={draft.photoId} onChange={(photoId) => onChange({ ...draft, photoId })} />}
+        <PhotoField attachments={draft.attachments} onChange={(attachments) => onChange(withAttachments(draft, attachments))} />
       </Section>
 
       {calendarWarning ? (
-        <p className="rounded-2xl bg-primary/10 px-4 py-3 text-sm leading-relaxed text-primary">
+        <p className="rounded-xl bg-accent px-4 py-3 text-sm leading-relaxed text-accent-foreground">
           这些修改不会自动改掉已经写入系统日历的旧事件。保存后，请到日历里手动删除旧提醒；新的提醒要等你导出才会另存一份。
         </p>
       ) : null}
@@ -394,9 +388,25 @@ export function ItemForm({
   );
 }
 
+function DateInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string | null;
+  onChange: (value: string | null) => void;
+}) {
+  return (
+    <Field label={label}>
+      <DateField label={label} value={value} onChange={onChange} />
+    </Field>
+  );
+}
+
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border bg-card p-4">
+    <section className="rounded-xl border border-border bg-card p-4">
       <h2 className="font-semibold">{title}</h2>
       {hint ? <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{hint}</p> : null}
       <div className="mt-3 grid gap-3">{children}</div>

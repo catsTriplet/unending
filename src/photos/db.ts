@@ -1,3 +1,5 @@
+import type { PhotoStore } from "./port";
+
 const DB_NAME = "weiyang";
 const STORE = "photos";
 
@@ -45,3 +47,10 @@ export function deletePhoto(id: string): Promise<void> {
 export function deleteAllPhotos(): Promise<void> {
   return withStore("readwrite", (store) => store.clear()).then(() => undefined);
 }
+
+export const browserPhotoStore: PhotoStore = {
+  savePhoto,
+  loadPhoto,
+  deletePhoto,
+  deleteAllPhotos,
+};

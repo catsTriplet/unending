@@ -83,7 +83,7 @@ export function EditPage() {
           <button
             key={option.kind}
             type="button"
-            className="mb-2.5 flex w-full items-baseline justify-between gap-4 rounded-2xl bg-card px-4 py-4 text-left"
+            className="mb-2.5 flex w-full items-baseline justify-between gap-4 rounded-xl border border-border bg-card px-4 py-4 text-left"
             onClick={() => {
               const settings = getSettings();
               const item = createEmptyItem(option.kind, crypto.randomUUID(), new Date().toISOString());
