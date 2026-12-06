@@ -19,6 +19,10 @@ describe("expiry photo candidates", () => {
     expect(scanExpiry("最佳食用日期 2026/12/18").selected).toBeNull();
     expect(scanExpiry("有效期至 2026/12/18\n2026/12/19").selected).toBeNull();
   });
+  it("requires the expiry label to be immediately attached to the date", () => {
+    expect(scanExpiry("有效期见瓶底 2027-08-22").selected).toBeNull();
+    expect(scanExpiry("保质期至：2027年8月22日").selected).toBe("2027-08-22");
+  });
   it("does not accept impossible dates or part of a batch number", () => {
     expect(scanExpiry("有效期至 2026-02-30\n批号 A2026121800").candidates).toEqual([]);
   });

@@ -23,13 +23,18 @@ export function scanExpiry(text: string): { candidates: DateCandidate[]; selecte
       if (!iso) continue;
       const index = match.index;
       const previousEnd = i > 0 ? dates[i - 1].index + dates[i - 1][0].length : 0;
-      const label = labels.filter((l) => l.index >= previousEnd && l.index + l[0].length <= index).at(-1)?.[0]
-        ?? (i === 0 && labels.length === 0 ? carriedLabel : undefined);
+      const labelMatch = labels.filter((l) => l.index >= previousEnd && l.index + l[0].length <= index).at(-1);
+      const gap = labelMatch ? line.slice(labelMatch.index + labelMatch[0].length, index) : "";
+      const label = labelMatch && /^[\s:：=().-]*$/.test(gap) ? labelMatch[0]
+        : i === 0 && labels.length === 0 && line.slice(0, index).trim() === "" ? carriedLabel : undefined;
       const kind = label ? labelKind(label) : "unknown";
       if (kind === "ignore") excluded.add(iso);
       else candidates.push({ date: iso, kind, source: line.trim().slice(0, 100) });
     }
-    carriedLabel = dates.length === 0 && labels.length === 1 ? labels[0][0] : undefined;
+    carriedLabel = dates.length === 0 && labels.length === 1
+      && line.slice(0, labels[0].index).trim() === ""
+      && /^[\s:：=().-]*$/.test(line.slice(labels[0].index + labels[0][0].length))
+      ? labels[0][0] : undefined;
   }
   const output = new Map<string, DateCandidate>();
   for (const candidate of candidates) {
