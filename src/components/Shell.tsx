@@ -56,7 +56,8 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 function composeAction(pathname: string): { to: string; label: string; solid: boolean } | null {
-  if (pathname === "/" || pathname === "/categories") return { to: "/items/new", label: "记一笔", solid: false };
+  if (pathname === "/") return { to: "/items/scan", label: "拍照添加", solid: true };
+  if (pathname === "/categories") return { to: "/items/new", label: "记一笔", solid: false };
   if (pathname === "/reminders") return { to: "/items/new?kind=reminder", label: "新建", solid: true };
   return null;
 }

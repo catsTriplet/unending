@@ -34,7 +34,7 @@ export function HomePage() {
             开封的食品、化妆品、药品和家电保修，写在这里就好。数据只留在这台设备上。
           </p>
           <Link to="/items/new" className="sketch-control mt-8 inline-flex h-11 items-center bg-primary px-5 text-sm text-primary-foreground">
-            记第一笔
+            手动添加
           </Link>
         </section>
       ) : (

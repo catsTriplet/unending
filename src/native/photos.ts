@@ -49,6 +49,23 @@ export async function pickNativePhotos(room: number): Promise<File[]> {
   }
 }
 
+// The scan flow goes straight to the camera instead of showing the attachment menu.
+export async function takePhotoForScan(): Promise<{ file: File; uri: string | null } | null> {
+  try {
+    const photo = await Camera.takePhoto({
+      quality: 100,
+      correctOrientation: true,
+      encodingType: EncodingType.JPEG,
+      saveToGallery: false,
+      editable: "no",
+    });
+    return { file: await fileFromMedia(photo), uri: photo.uri ?? null };
+  } catch (error) {
+    if (isCancel(error)) return null;
+    throw error;
+  }
+}
+
 export function nativePhotoError(error: unknown): string | null {
   const message = error instanceof Error ? error.message : "";
   if (isCancel(error)) return null;

@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/toast";
 import { NativeChrome } from "@/native/NativeChrome";
 import { CategoriesPage } from "@/pages/CategoriesPage";
 import { DetailPage } from "@/pages/DetailPage";
+import { ScanPage } from "@/pages/ScanPage";
 import { EditPage } from "@/pages/EditPage";
 import { HomePage } from "@/pages/HomePage";
 import { ListPage } from "@/pages/ListPage";
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/me/about" element={<AboutNotePage />} />
           <Route path="/settings" element={<Navigate to="/me/settings" replace />} />
           <Route path="/about" element={<Navigate to="/me/about" replace />} />
+          <Route path="/items/scan" element={<ScanPage />} />
           <Route path="/items/new" element={<EditPage />} />
           <Route path="/items/:id/edit" element={<EditPage />} />
           <Route path="/items/:id" element={<DetailPage />} />
