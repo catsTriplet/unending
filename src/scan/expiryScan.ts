@@ -3,7 +3,7 @@ import { dateFromParts } from "@/domain/date";
 export type DateCandidate = { date: string; kind: "expiry" | "bestBefore" | "unknown"; source: string };
 
 const datePattern = /(?<![0-9A-Za-z])((?:19|20)\d{2})(?:[./\-年]\s*(\d{1,2})\s*[./\-月]\s*(\d{1,2})日?|(\d{2})(\d{2}))(?![0-9A-Za-z])/g;
-const labelPattern = /(?:有效期至?|到期(?:日|日期)?|失效(?:日|日期)?|保质期至|\bUSE\s*BY\b|\bEXP(?:IRY|IRATION)?\b\.?|最佳(?:食用)?(?:期|日期|前)|此日期前最佳|\bBEST\s*BEFORE\b|\bBBE\b|生产(?:日期|日|时间)?|制造(?:日期|日)?|灌装(?:日期|日)?|包装日期|\bMFG\b|\bMFD\b|\bPROD(?:UCTION)?(?:\s*DATE)?\b|批(?:号|次)|\bLOT\b|\bBATCH\b)/gi;
+const labelPattern = /(?:有效期至?|到期(?:日期|日)?|失效(?:日期|日)?|保质期至|\bUSE\s*BY\b|\bEXP(?:IRY|IRATION)?\b\.?|最佳(?:食用)?(?:期|日期|前)|此日期前最佳|\bBEST\s*BEFORE\b|\bBBE\b|生产(?:日期|日|时间)?|制造(?:日期|日)?|灌装(?:日期|日)?|包装日期|\bMFG\b|\bMFD\b|\bPROD(?:UCTION)?(?:\s*DATE)?\b|批(?:号|次)|\bLOT\b|\bBATCH\b)/gi;
 
 function labelKind(label: string): DateCandidate["kind"] | "ignore" {
   if (/生产|制造|灌装|包装日期|MFG|MFD|PROD|批|LOT|BATCH/i.test(label)) return "ignore";
@@ -25,7 +25,7 @@ export function scanExpiry(text: string): { candidates: DateCandidate[]; selecte
       const previousEnd = i > 0 ? dates[i - 1].index + dates[i - 1][0].length : 0;
       const labelMatch = labels.filter((l) => l.index >= previousEnd && l.index + l[0].length <= index).at(-1);
       const gap = labelMatch ? line.slice(labelMatch.index + labelMatch[0].length, index) : "";
-      const label = labelMatch && /^[\s:：=().-]*$/.test(gap) ? labelMatch[0]
+      const label = labelMatch && /^[\s:：=().\[\]【】-]*$/.test(gap) ? labelMatch[0]
         : i === 0 && labels.length === 0 && line.slice(0, index).trim() === "" ? carriedLabel : undefined;
       const kind = label ? labelKind(label) : "unknown";
       if (kind === "ignore") excluded.add(iso);
@@ -33,7 +33,7 @@ export function scanExpiry(text: string): { candidates: DateCandidate[]; selecte
     }
     carriedLabel = dates.length === 0 && labels.length === 1
       && line.slice(0, labels[0].index).trim() === ""
-      && /^[\s:：=().-]*$/.test(line.slice(labels[0].index + labels[0][0].length))
+      && /^[\s:：=().\[\]【】-]*$/.test(line.slice(labels[0].index + labels[0][0].length))
       ? labels[0][0] : undefined;
   }
   const output = new Map<string, DateCandidate>();

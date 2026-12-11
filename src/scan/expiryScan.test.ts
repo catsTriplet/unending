@@ -23,6 +23,16 @@ describe("expiry photo candidates", () => {
     expect(scanExpiry("有效期见瓶底 2027-08-22").selected).toBeNull();
     expect(scanExpiry("保质期至：2027年8月22日").selected).toBe("2027-08-22");
   });
+  it("handles a closing label bracket read by Android OCR without using the production date", () => {
+    const scan = scanExpiry("生产日期】20251202\n有效期至20271201");
+    expect(scan.selected).toBe("2027-12-01");
+    expect(scan.candidates.map(({ date }) => date)).toEqual(["2027-12-01"]);
+    expect(scanExpiry("生产日期】20251202").candidates).toEqual([]);
+  });
+  it("reads the full explicit Chinese date labels", () => {
+    expect(scanExpiry("到期日期：\n2027年8月22日").selected).toBe("2027-08-22");
+    expect(scanExpiry("失效日期：2027年8月22日").selected).toBe("2027-08-22");
+  });
   it("does not accept impossible dates or part of a batch number", () => {
     expect(scanExpiry("有效期至 2026-02-30\n批号 A2026121800").candidates).toEqual([]);
   });
