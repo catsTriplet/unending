@@ -27,7 +27,6 @@ export function validateItem(item: Item): string | null {
     badDate(item.expiryOverride, "自定到期日") ||
     badDate(item.reminderDate, "提醒日期");
   if (dateError) return dateError;
-  if (item.kind === "reminder" && !item.reminderDate) return "请填写日期";
   if (item.reminderTime && !isValidTime(item.reminderTime)) return "时间格式应为 08:00";
 
   const daysError = badNumber(item.openedPlusDays, "开封后天数", true);

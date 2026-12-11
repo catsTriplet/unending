@@ -53,8 +53,8 @@ export function ExportDialog({
         </DialogHeader>
         <p className="text-sm leading-relaxed text-muted-foreground">
           {native
-            ? "会打开系统分享，把 ICS 日历文件交给日历或文件应用。这里不能直接写入日历。"
-            : "当前是浏览器原型：会下载一份 ICS 日历文件，用系统日历打开即可。这里不能直接写入日历。微信小程序版将支持一键写入系统日历。"}
+            ? "会打开系统分享。将 ICS 文件保存后，用支持导入的日历应用添加。未央不会直接写入系统日历。"
+            : "会下载一份 ICS 文件，请用支持导入的日历应用打开。未央不会直接写入系统日历。"}
         </p>
         {calendarWarning ? (
           <p className="rounded-xl bg-accent px-3 py-2 text-sm leading-relaxed text-accent-foreground">

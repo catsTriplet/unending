@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { homeGroups } from "@/domain";
-import { useNow } from "@/clock";
+import { Archive, CalendarDays, ChevronRight, Info, SlidersHorizontal, Smartphone } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useDb } from "@/state/hooks";
 import { clearRecords } from "@/storage/db";
 import { resetSettings } from "@/storage/settings";
@@ -14,61 +14,38 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { BackupPanel } from "@/components/BackupPanel";
 import { useStorageAction, useToast } from "@/components/toast";
-import { CATEGORY_ORDER, summarizeCategory } from "./categorySummary";
 
 export function MinePage() {
   const db = useDb();
-  const { today } = useNow();
   const toast = useToast();
   const storageAction = useStorageAction();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const groups = homeGroups(db.items, today);
-  const summaries = CATEGORY_ORDER.map((kind) => summarizeCategory(db.items, kind, today));
-  const pending = [
-    { label: "已过期", count: groups.overdue.length },
-    { label: "即将到期", count: groups.upcoming.length },
-    { label: "库存不足", count: groups.lowStock.length },
-  ];
-
   return (
     <div>
-      <h1 className="mb-1 text-2xl font-bold tracking-tight">我的</h1>
-      <p className="mb-5 text-sm leading-relaxed text-muted-foreground">数据只留在这台设备上，不用账号。</p>
-      <section className="mb-4 rounded-xl border border-border bg-card px-4 py-4">
-        <p className="font-hand text-xs text-muted-foreground">记录</p>
-        <p className="mt-1 text-4xl font-medium tracking-tight tabular-nums text-foreground">{db.items.length}</p>
-        <div className="mt-4 grid grid-cols-2 gap-x-4">
-          {summaries.map((summary) => (
-            <div key={summary.kind} className="flex items-baseline justify-between border-t border-border/60 py-2.5 text-sm">
-              <span>{summary.label}</span>
-              <span className="tabular-nums text-muted-foreground">{summary.count}</span>
-            </div>
-          ))}
+      <h1 className="text-2xl font-bold tracking-tight">我的</h1>
+      <Link to="/items" className="mt-4 flex min-h-[4.75rem] items-center gap-3 rounded-xl border bg-card px-3.5 py-2">
+        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted text-primary"><Smartphone aria-hidden="true" size={19}/></span>
+        <span className="min-w-0 flex-1"><span className="block font-semibold">本机记录</span><span className="block text-sm text-muted-foreground">只保存在这台设备</span></span>
+        <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{db.items.length} 条</span>
+        <ChevronRight aria-hidden="true" size={16} className="shrink-0 text-muted-foreground" />
+      </Link>
+
+      <section className="mt-6" aria-labelledby="mine-data">
+        <h2 id="mine-data" className="pb-1.5 text-sm font-semibold">数据</h2>
+        <div className="border-t">
+          <Row to="/me/backup" icon={Archive}>备份与恢复</Row>
         </div>
       </section>
-
-      <section className="mb-6 rounded-xl border border-border bg-card px-4 py-3">
-        <h2 className="px-0 py-1 text-xs text-muted-foreground">待处理</h2>
-        {pending.map((row) => (
-          <div key={row.label} className="flex items-baseline justify-between border-t border-border py-2.5 text-sm">
-            <span>{row.label}</span>
-            <span className={row.label === "已过期" ? "tabular-nums text-destructive" : "tabular-nums text-foreground"}>{row.count}</span>
-          </div>
-        ))}
+      <section className="mt-5" aria-labelledby="mine-preferences">
+        <h2 id="mine-preferences" className="pb-1.5 text-sm font-semibold">偏好</h2>
+        <div className="border-t">
+          <Row to="/me/settings" icon={SlidersHorizontal}>设置</Row>
+          <Row to="/me/calendar" icon={CalendarDays}>日历文件说明</Row>
+          <Row to="/me/about" icon={Info}>关于未央</Row>
+        </div>
       </section>
-
-      <div className="mb-6">
-        <BackupPanel />
-      </div>
-
-      <nav className="overflow-hidden rounded-xl border border-border bg-card">
-        <Row to="/me/settings">设置</Row>
-        <Row to="/me/calendar">日历与提醒说明</Row>
-        <Row to="/me/about">关于未央</Row>
-      </nav>
-      <button type="button" onClick={() => setConfirmOpen(true)} className="mt-3 flex h-12 w-full items-center px-4 text-left text-sm text-destructive">
+      <button type="button" onClick={() => setConfirmOpen(true)} className="mt-5 inline-flex min-h-11 items-center text-sm text-destructive">
         清除本机数据
       </button>
 
@@ -77,7 +54,7 @@ export function MinePage() {
           <DialogHeader>
             <DialogTitle>清除这台设备上的记录？</DialogTitle>
             <DialogDescription>
-              条目、照片和导出记录都会去掉，提醒默认也会回到最初。已经写入系统日历的事件不会自动取消。
+              会删除本机记录和照片，并重置设置。系统日历里已导入的事件不会删除。
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
@@ -103,39 +80,38 @@ export function MinePage() {
 
 export function CalendarNotePage() {
   return (
-    <NotePage>
-      <p>
-        保存并导出时，未央会交出一份 ICS 日历文件。浏览器里会下载；Android 应用里会打开系统分享，选日历或文件应用即可。这里不能直接写入系统日历。
-      </p>
-      <p>
-        微信小程序版将支持一键写入系统日历。改过或删掉记录之后，已经写进日历的旧事件不会自动取消，需要你在日历里手动删除。
-      </p>
+    <NotePage title="日历文件说明">
+      <p>未央导出的是 ICS 文件，不会直接写入系统日历。请在支持导入的日历应用中打开或导入文件。</p>
+      <p>修改或删除未央记录，不会改动已经导入系统日历的事件。</p>
     </NotePage>
   );
 }
 
 export function AboutNotePage() {
   return (
-    <NotePage>
+    <NotePage title="关于未央">
       <p>未央把开封食品、化妆品、药品和家电保修记在这台设备上。没有账号，也不会上传。没有广告，没有会员。</p>
       <p>药品的时间和用量由你填写，按你已经在用的安排提醒。这里只帮你记住，不判断该怎么吃。</p>
     </NotePage>
   );
 }
 
-function NotePage({ children }: { children: ReactNode }) {
+function NotePage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <Link to="/me" className="mb-4 inline-flex h-11 items-center text-sm text-muted-foreground">返回</Link>
+      <Link to="/me" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">返回我的</Link>
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">{title}</h1>
       <div className="grid gap-4 text-sm leading-relaxed text-muted-foreground">{children}</div>
     </div>
   );
 }
 
-function Row({ to, children }: { to: string; children: string }) {
+function Row({ to, icon: Icon, children }: { to: string; icon: LucideIcon; children: string }) {
   return (
-    <Link to={to} className="flex h-12 items-center border-b border-border px-4 text-sm last:border-b-0">
-      {children}
+    <Link to={to} className="flex min-h-12 items-center gap-2.5 border-b py-2 text-sm">
+      <Icon aria-hidden="true" size={17} className="shrink-0 text-primary" />
+      <span className="min-w-0 flex-1">{children}</span>
+      <ChevronRight aria-hidden="true" size={16} className="shrink-0 text-muted-foreground" />
     </Link>
   );
 }

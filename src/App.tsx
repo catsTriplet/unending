@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BackupPanel } from "@/components/BackupPanel";
 import { Shell } from "@/components/Shell";
 import { ToastProvider } from "@/components/toast";
 import { NativeChrome } from "@/native/NativeChrome";
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="/categories/reminder" element={<Navigate to="/reminders" replace />} />
           <Route path="/categories/:kind" element={<ListPage scope="category" />} />
           <Route path="/me" element={<MinePage />} />
+          <Route path="/me/backup" element={<BackupPanel />} />
           <Route path="/me/settings" element={<SettingsPage />} />
           <Route path="/me/calendar" element={<CalendarNotePage />} />
           <Route path="/me/about" element={<AboutNotePage />} />

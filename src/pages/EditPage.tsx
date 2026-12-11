@@ -33,7 +33,7 @@ const KINDS: { kind: ItemKind; text: string }[] = [
   { kind: "cosmetic", text: "开封后按月计算，或未开封期限" },
   { kind: "medicine", text: "到期日、你自己的服药时间和剩余库存" },
   { kind: "appliance", text: "购买后的保修月数，或保修截止日" },
-  { kind: "reminder", text: "一个日期，到了再提醒你" },
+  { kind: "reminder", text: "可以先记下标题，日期以后补" },
 ];
 
 export function EditPage() {
@@ -185,7 +185,7 @@ export function EditPage() {
           <DialogHeader>
             <DialogTitle>日历里的旧事件不会自动取消</DialogTitle>
             <DialogDescription>
-              已经写入系统日历的未来事件不会自动取消或改期。若要去掉它们，需要你在系统日历里手动删除。本机会按新的内容重新计算，等你导出时再写入新事件。
+              已经导入系统日历的事件不会自动更新。若需调整，请在日历里删除旧事件，再导入新导出的文件。
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
@@ -216,7 +216,7 @@ export function EditPage() {
               const delivery = await downloadIcs(queue, `未央-${now.today}.ics`);
               if (delivery === "cancelled") {
                 await markRewrite(item.id);
-                toast("已保存。日历还没导出，首页会出现补写");
+                toast("已保存，未导出日历文件");
                 return;
               }
               await recordWritten(queue.map(toExportKey), now.today, now.time);
@@ -231,7 +231,7 @@ export function EditPage() {
           const item = pendingItem ?? draft;
           try { await markRewrite(item.id); } catch { toast("没能保存日历状态，请重试。"); return; }
           setExportOpen(false);
-          toast("已保存。日历还没导出，首页会出现补写");
+          toast("已保存，未导出日历文件");
           navigate(`/items/${item.id}`, { replace: true });
         }}
       />

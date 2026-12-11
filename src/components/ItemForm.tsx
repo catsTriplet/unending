@@ -120,11 +120,11 @@ export function ItemForm({
       </Section>
 
       {draft.kind === "reminder" ? (
-        <Section title="什么时候提醒" hint="填一个日期。时间可以不填，不填就在当天上午 9 点。">
-          <DateInput label="日期" value={draft.reminderDate} onChange={(reminderDate) => onChange({ ...draft, reminderDate })} />
-          <Field label="时间（可选）">
+        <Section title="什么时候提醒" hint="日期可以之后再填。未设日期时只保存记录，不生成提醒。">
+          <DateInput label="日期（可选）" value={draft.reminderDate} onChange={(reminderDate) => onChange({ ...draft, reminderDate })} />
+          {expiry.effective ? <Field label="时间（可选）" hint="留空时，日历文件里的时间默认为上午 9 点。">
             <Input className={inputClass} type="time" value={draft.reminderTime ?? ""} onChange={(event) => onChange({ ...draft, reminderTime: event.target.value ? event.target.value.slice(0, 5) : null })} />
-          </Field>
+          </Field> : null}
         </Section>
       ) : null}
 
@@ -238,10 +238,10 @@ export function ItemForm({
         <p className="mt-1 text-2xl font-semibold tracking-tight">
           {expiry.effective ? formatChineseDate(expiry.effective) : draft.kind === "reminder" ? "还没有提醒日" : "还没有到期日"}
         </p>
-        <p className="mt-1 text-sm">{expiry.effective ? expiryPhrase(expiry.effective, today) : draft.kind === "reminder" ? "填一个日期，到那天会提醒你。" : "填好上面的日期后，这里会变成具体的一天。"}</p>
+        <p className="mt-1 text-sm">{expiry.effective ? expiryPhrase(expiry.effective, today) : draft.kind === "reminder" ? "可以先保存，之后再补日期。" : "填好上面的日期后，这里会变成具体的一天。"}</p>
         {expiry.effective ? <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{explainExpiry(draft)}</p> : null}
         {stockTextExplain ? <p className="mt-2 text-sm leading-relaxed">{stockTextExplain}</p> : null}
-        <div className="mt-3">
+        {draft.kind !== "reminder" || expiry.effective ? <div className="mt-3">
           {!overrideOpen ? (
             <Button
               type="button"
@@ -270,7 +270,7 @@ export function ItemForm({
               </Button>
             </div>
           )}
-        </div>
+        </div> : null}
       </section>
 
       {draft.kind === "medicine" ? (
@@ -354,14 +354,14 @@ export function ItemForm({
         </Section>
       ) : null}
 
-      <Section title="提前提醒" hint={draft.kind === "reminder" ? "没填时间时，当天上午 9 点提醒；也可以再提前几天。已经过去的日期不会再生成。" : "到期日当天上午 9 点，以及你勾选的提前几天。已经过去的提醒日不会再生成。"}>
+      {draft.kind !== "reminder" || expiry.effective ? <Section title="提前提醒" hint={draft.kind === "reminder" ? "没填时间时，当天上午 9 点提醒；也可以再提前几天。已经过去的日期不会再生成。" : "到期日当天上午 9 点，以及你勾选的提前几天。已经过去的提醒日不会再生成。"}>
         {([7, 3, 0] as LeadDays[]).map((lead) => (
           <label key={lead} className="flex items-center gap-3 text-sm">
             <Checkbox checked={draft.reminderLeads.includes(lead)} onCheckedChange={(checked) => setLead(lead, checked === true)} />
             <span>{lead === 0 ? "当天" : `提前 ${lead} 天`}</span>
           </label>
         ))}
-      </Section>
+      </Section> : null}
 
       <Section title="备注和照片">
         <Field label="备注">
@@ -378,11 +378,12 @@ export function ItemForm({
       {error ? <p ref={errorRef} className="text-sm text-destructive">{error}</p> : null}
 
       <div className="grid gap-2 pb-2">
-        <Button type="submit" className="h-12 text-base">保存并导出日历</Button>
-        <Button type="button" variant="outline" className="h-12 text-base" onClick={onSave}>仅保存</Button>
-        <p className="text-center text-xs leading-relaxed text-muted-foreground">
-          导出的是日历文件。微信小程序版将支持一键写入系统日历。
-        </p>
+        {draft.kind === "reminder" && !expiry.effective ? (
+          <Button type="button" className="h-12 text-base" onClick={onSave}>保存提醒</Button>
+        ) : <>
+          <Button type="submit" className="h-12 text-base">保存并导出日历文件</Button>
+          <Button type="button" variant="outline" className="h-12 text-base" onClick={onSave}>仅保存</Button>
+        </>}
       </div>
     </form>
   );

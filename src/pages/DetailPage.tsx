@@ -195,15 +195,15 @@ export function DetailPage() {
               })
             )}
           </div>
-          <Button variant="outline" className="h-11" onClick={openExport}>续写日历</Button>
+          <Button variant="outline" className="h-11" onClick={openExport}>导出日历文件</Button>
         </section>
-      ) : !item.closedAt ? (
-        <Button variant="outline" className="h-11" onClick={openExport}>导出未写入的提醒</Button>
+      ) : !item.closedAt && (item.kind !== "reminder" || expiry.effective) ? (
+        <Button variant="outline" className="h-11" onClick={openExport}>导出日历文件</Button>
       ) : null}
 
       {stockDrift && stock.expectedEmptyDate ? (
         <p className="rounded-xl bg-accent px-4 py-3 text-sm leading-relaxed text-accent-foreground">
-          预计用完日现在是 {formatChineseDate(stock.expectedEmptyDate)}。以前导出的日历事件还停在旧日期，不会自动改期。若要更新，请在系统日历里删掉旧事件，再点续写。
+          预计用完日现在是 {formatChineseDate(stock.expectedEmptyDate)}。以前导出的日历事件还停在旧日期，不会自动改期。若要更新，请在系统日历里删掉旧事件，再导入新导出的日历文件。
         </p>
       ) : null}
       {exported.length > 0 ? (
@@ -247,7 +247,7 @@ export function DetailPage() {
 
       <ExportDialog
         open={exportOpen}
-        title={item.kind === "medicine" ? "续写日历" : "导出日历"}
+        title="导出日历文件"
         events={queue}
         calendarWarning={exported.length > 0}
         onConfirm={() => {
@@ -257,7 +257,7 @@ export function DetailPage() {
               const delivery = await downloadIcs(queue, `未央-${today}.ics`);
               if (delivery === "cancelled") {
                 await markRewrite(item.id);
-                toast("先不导出。首页会出现补写");
+                toast("未导出日历文件");
                 return;
               }
               await recordWritten(queue.map(toExportKey), today, time);
@@ -271,7 +271,7 @@ export function DetailPage() {
         onSkip={async () => {
           try { await markRewrite(item.id); } catch { toast("没能保存日历状态，请重试。"); return; }
           setExportOpen(false);
-          toast("先不导出。首页会出现补写");
+          toast("未导出日历文件");
         }}
       />
     </div>

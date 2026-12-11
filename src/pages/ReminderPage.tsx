@@ -45,8 +45,8 @@ export function ReminderPage() {
   const plain = db.items
     .filter((item) => item.kind === "reminder" && !item.closedAt)
     .map((item) => ({ item, expiry: computeExpiry(item).effective }))
-    .filter((row) => row.expiry && row.expiry >= today)
-    .sort((a, b) => (a.expiry ?? "").localeCompare(b.expiry ?? ""));
+    .filter((row) => !row.expiry || row.expiry >= today)
+    .sort((a, b) => (a.expiry ?? "9999-12-31").localeCompare(b.expiry ?? "9999-12-31"));
   const closed = db.items.filter((item) => item.kind === "reminder" && item.closedAt);
   const doneDoses = groups.todayDoses.filter((row) => row.checkedIn);
   const openDoses = groups.todayDoses.filter((row) => !row.checkedIn);
@@ -87,8 +87,8 @@ export function ReminderPage() {
         <Link to="/items/new?kind=reminder" className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary">新建提醒</Link>
       </header>
       <button type="button" onClick={openExport} className="mb-6 flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 text-left">
-        <span className="text-sm">{prompt === "renew" ? "服药提醒的 14 天快写完了" : prompt === "rewrite" ? "还有提醒没写进日历" : "导出日历文件"}</span>
-        <span className="text-sm font-medium text-primary">{prompt === "renew" ? "续写" : "补写"}</span>
+        <span className="text-sm">{prompt === "renew" ? "可导出下一段服药提醒" : prompt === "rewrite" ? "有提醒还没导出" : "导出日历文件"}</span>
+        <span className="text-sm font-medium text-primary">{prompt ? "导出文件" : "导出"}</span>
       </button>
 
       <p className="-mt-3 mb-3 text-xs text-muted-foreground">本版通过日历文件导出，不会直接发送系统通知。</p>
@@ -158,7 +158,7 @@ export function ReminderPage() {
                 <p className="truncate font-hand">{row.item.name}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {row.expiry ? expiryPhrase(row.expiry, today) : "未设日期"}
-                  {row.item.reminderTime ? ` · ${row.item.reminderTime}` : ""}
+                  {row.expiry && row.item.reminderTime ? ` · ${row.item.reminderTime}` : ""}
                 </p>
               </Link>
               <button
@@ -218,7 +218,7 @@ export function ReminderPage() {
 
       <ExportDialog
         open={exportOpen}
-        title={prompt === "renew" ? "续写日历" : "补写日历"}
+        title="导出日历文件"
         events={queue}
         calendarWarning={db.exports.length > 0}
         onConfirm={() => {
