@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { computeExpiry, expiryPhrase, formatChineseDate, kindLabel, matchesStatus, sortForList, stockSnapshot } from "@/domain";
 import type { ItemKind, StatusFilter } from "@/domain";
 import { useNow } from "@/clock";
@@ -22,7 +22,8 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
   const kind = scope === "category" && params.kind && KINDS.has(params.kind as ItemKind) ? (params.kind as ItemKind) : null;
   const db = useDb();
   const { today } = useNow();
-  const [status, setStatus] = useState<StatusFilter>("all");
+  const [search] = useSearchParams();
+  const [status, setStatus] = useState<StatusFilter>(() => search.get("status") === "upcoming" ? "upcoming" : "all");
 
   if (scope === "category" && !kind) {
     return (

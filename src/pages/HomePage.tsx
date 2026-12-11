@@ -1,178 +1,103 @@
+import { ArrowUpRight, Bell, CalendarCheck, ChevronRight, Droplets, Milk, Package, Pill } from "lucide-react";
 import { Link } from "react-router-dom";
-import {
-  calendarPrompt,
-  expiryPhrase,
-  formatDose,
-  homeGroups,
-  kindShortLabel,
-  stockSnapshot,
-} from "@/domain";
-import type { HomeCard, TodayDose } from "@/domain";
+import { calendarPrompt, homeGroups, kindShortLabel } from "@/domain";
+import type { HomeCard } from "@/domain";
 import { useNow } from "@/clock";
-import { useDb } from "@/state/hooks";
-import { PhotoThumb } from "@/components/PhotoThumb";
-import { performCheckIn, performUndo } from "@/storage/db";
-import { useStorageAction, useToast } from "@/components/toast";
-import { CATEGORY_ORDER, summarizeCategory } from "./categorySummary";
+import { useDb, usePhotoUrl } from "@/state/hooks";
+import { buildHomeDashboard } from "./homeDashboard";
+import "./HomePage.css";
+
+const itemIcons = { food: Milk, cosmetic: Droplets, medicine: Pill, appliance: Package, reminder: Bell };
+const UPCOMING_LIMIT = 5;
+const dayLabel = new Intl.DateTimeFormat("zh-CN", {
+  month: "long", day: "numeric", weekday: "long", timeZone: "UTC",
+});
 
 export function HomePage() {
-  const db = useDb();
   const { today, time } = useNow();
-  const toast = useToast();
-  const storageAction = useStorageAction();
-  const groups = homeGroups(db.items, today);
-  const prompt = calendarPrompt(db.items, db.exports, today, time, db.rewriteIds);
-  const hasItems = db.items.length > 0;
-  const anyGroup = groups.overdue.length + groups.todayDoses.length + groups.upcoming.length + groups.lowStock.length > 0;
-  const summaries = CATEGORY_ORDER.map((kind) => summarizeCategory(db.items, kind, today));
+  const { items, exports, rewriteIds } = useDb();
+  const { attention, next, reminders } = buildHomeDashboard(
+    homeGroups(items, today), calendarPrompt(items, exports, today, time, rewriteIds),
+  );
+  const firstUse = items.length === 0;
 
   return (
-    <div>
-      {!hasItems ? (
-        <section className="px-1 pt-10">
-          <p className="font-hand text-lg tracking-tight">还没有记下任何东西</p>
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
-            开封的食品、化妆品、药品和家电保修，写在这里就好。数据只留在这台设备上。
-          </p>
-          <Link to="/items/new" className="sketch-control mt-8 inline-flex h-11 items-center bg-primary px-5 text-sm text-primary-foreground">
-            手动添加
-          </Link>
-        </section>
-      ) : (
-        <>
-          <div className="mb-8 grid grid-cols-5 divide-x divide-border overflow-hidden rounded-xl border border-border bg-card">
-            {summaries.map((summary) => (
-              <Link
-                key={summary.kind}
-                to={summary.kind === "reminder" ? "/reminders" : `/categories/${summary.kind}`}
-                className="px-1 py-3.5 text-center"
-              >
-                <p className="text-lg tabular-nums leading-none text-foreground">{summary.count}</p>
-                <p className="mt-1.5 text-[11px] text-muted-foreground">{summary.short}</p>
-              </Link>
-            ))}
+    <div className="home-dashboard">
+      <header className="home-masthead">
+        <div>
+          <p className="home-wordmark">未央<span aria-hidden="true" /></p>
+          <time className="home-today" dateTime={today}>{dayLabel.format(new Date(today))}</time>
+        </div>
+        <Link to="/items" className="home-records">
+          全部记录 <ArrowUpRight aria-hidden="true" size={14} />
+        </Link>
+      </header>
+
+      <section aria-labelledby="home-attention">
+        <div className="home-section-title home-section-title-main">
+          <h1 id="home-attention">今天要处理</h1>
+          {attention.length > 0 ? <span className="home-section-meta">{attention.length} 项</span> : null}
+        </div>
+        {attention.length ? (
+          <ul className="home-item-list">{attention.map((card) => <ExpiryRow key={card.item.id} card={card} />)}</ul>
+        ) : (
+          <div className="home-empty">
+            <CalendarCheck aria-hidden="true" size={23} strokeWidth={1.65} />
+            <div>
+              <p>{firstUse ? "还没有到期记录" : "今天没有到期的物品"}</p>
+              <span>{firstUse ? "拍下包装日期，记下第一件物品。" : "下方可以看看接下来要到期的物品。"}</span>
+              {firstUse ? <Link to="/items/new">手动添加 <ChevronRight aria-hidden="true" size={14} /></Link> : null}
+            </div>
           </div>
+        )}
+      </section>
 
-          {prompt ? (
-            <Link to="/reminders" className="mb-8 flex w-full items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5">
-              <span className="text-sm">还有日历没写完</span>
-              <span className="shrink-0 text-sm font-medium text-primary">去提醒</span>
-            </Link>
-          ) : null}
+      <section className="home-upcoming" aria-labelledby="home-upcoming">
+        <div className="home-section-title">
+          <h2 id="home-upcoming">接下来到期</h2>
+          <span className="home-section-meta">未来 7 天</span>
+        </div>
+        {next.length ? (
+          <>
+            <ul className="home-item-list">{next.slice(0, UPCOMING_LIMIT).map((card) => <ExpiryRow key={card.item.id} card={card} />)}</ul>
+            {next.length > UPCOMING_LIMIT ? <Link to="/items?status=upcoming" className="home-more">查看全部近期记录 <ChevronRight aria-hidden="true" size={15} /></Link> : null}
+          </>
+        ) : <p className="home-empty-upcoming">未来 7 天没有物品到期。</p>}
+      </section>
 
-          {!anyGroup ? <p className="text-sm leading-relaxed text-muted-foreground">这几天没有要处理的到期、服药或库存。</p> : null}
-
-          {groups.overdue.length > 0 ? (
-            <Group title="已过期">
-              {groups.overdue.map((card) => (
-                <ItemLink key={card.item.id} card={card} today={today} tone="overdue" />
-              ))}
-            </Group>
-          ) : null}
-          {groups.todayDoses.length > 0 ? (
-            <Group title="今日要吃">
-              {groups.todayDoses.map((row) => (
-                <DoseRow
-                  key={`${row.item.id}-${row.slot}`}
-                  row={row}
-                  onTake={storageAction(async () => {
-                    const result = await performCheckIn(row.item.id, row.slot, today, new Date().toISOString());
-                    if (!result.ok) {
-                      toast(result.reason === "duplicate" ? "这个时间今天已经记过" : "这次没记上");
-                      return;
-                    }
-                    if (result.notice === "stock-empty") toast("已记下。库存已经是 0");
-                    else if (result.item.stock == null) toast("已记下这一次");
-                    else {
-                      const deducted = result.item.checkIns.at(-1)?.deductedDose ?? 0;
-                      toast(`已记下这一次，库存减去 ${formatDose(deducted)}${result.item.doseUnit ?? ""}`);
-                    }
-                  })}
-                  onUndo={storageAction(async () => {
-                    const result = await performUndo(row.item.id, row.slot, today, new Date().toISOString());
-                    if (!result.ok) toast("没有可撤销的记录");
-                    else toast(result.restored > 0 ? `已撤销，库存加回 ${formatDose(result.restored)}${row.item.doseUnit ?? ""}` : "已撤销");
-                  })}
-                />
-              ))}
-            </Group>
-          ) : null}
-          {groups.upcoming.length > 0 ? (
-            <Group title="即将到期">
-              {groups.upcoming.map((card) => (
-                <ItemLink key={card.item.id} card={card} today={today} tone="soon" />
-              ))}
-            </Group>
-          ) : null}
-          {groups.lowStock.length > 0 ? (
-            <Group title="库存不足">
-              {groups.lowStock.map((card) => {
-                const stock = stockSnapshot(card.item, today);
-                const detail = stock.lowStockBasis === "remainingTimes"
-                  ? `剩余 ${stock.remainingTimes ?? 0} 次`
-                  : `剩余 ${stock.remainingDoseDays ?? 0} 天`;
-                return (
-                  <Link key={card.item.id} to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
-                    <PhotoThumb photoId={card.item.photoId} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-hand">{card.item.name}</span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
-                    </span>
-                    <span className="shrink-0 text-sm text-foreground">{detail}</span>
-                  </Link>
-                );
-              })}
-            </Group>
-          ) : null}
-        </>
-      )}
+      {reminders.length ? (
+        <Link to="/reminders" className="home-reminders">
+          <Bell aria-hidden="true" size={17} />
+          <span><strong>提醒与库存</strong><small>{reminders.join(" · ")}</small></span>
+          <ChevronRight className="home-chevron" aria-hidden="true" size={15} />
+        </Link>
+      ) : null}
     </div>
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="mb-8">
-      <h2 className="mb-2 px-1 text-[13px] font-medium text-muted-foreground">{title}</h2>
-      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">{children}</div>
-    </section>
-  );
-}
+function ExpiryRow({ card }: { card: HomeCard }) {
+  const { item, expiry, daysUntilExpiry } = card;
+  const days = daysUntilExpiry ?? 0;
+  const date = expiry ?? "";
+  const label = days < 0 ? (item.kind === "appliance" ? "保修已结束" : "已过期") : days === 0 ? "今天" : `${days} 天后`;
+  const photo = usePhotoUrl(item.photoId);
+  const Icon = itemIcons[item.kind];
 
-function ItemLink({ card, today, tone }: { card: HomeCard; today: string; tone: "overdue" | "soon" }) {
   return (
-    <Link to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
-      <PhotoThumb photoId={card.item.photoId} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-hand">{card.item.name}</span>
-        <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
-      </span>
-      <span className={tone === "overdue" ? "shrink-0 text-sm text-destructive" : "shrink-0 text-sm text-foreground"}>
-        {expiryPhrase(card.expiry, today)}
-      </span>
-    </Link>
-  );
-}
-
-function DoseRow({ row, onTake, onUndo }: { row: TodayDose; onTake: () => void; onUndo: () => void }) {
-  return (
-    <div className="flex items-center justify-between gap-3 bg-card px-4 py-3">
-      <Link to={`/items/${row.item.id}`} className="min-w-0 py-1">
-        <p className="truncate font-hand">{row.item.name}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {row.slot}
-          {row.doseLabel ? ` · ${row.doseLabel}` : ""}
-        </p>
+    <li>
+      <Link to={`/items/${item.id}`} className="home-item">
+        <span className="home-thumb">{photo ? <img src={photo} alt="" /> : <Icon aria-hidden="true" size={18} strokeWidth={1.6} />}</span>
+        <span className="home-item-summary">
+          <span className="home-item-name">{item.name}</span>
+          <span className="home-item-kind">{kindShortLabel(item.kind)}</span>
+        </span>
+        <span className="home-item-date">
+          <span className="home-due" data-tone={days < 0 ? "overdue" : days === 0 ? "today" : "soon"}>{label}</span>
+          <time dateTime={date} title={date}>{date}</time>
+        </span>
+        <ChevronRight className="home-chevron" aria-hidden="true" size={14} />
       </Link>
-      {row.checkedIn ? (
-        <button type="button" onClick={onUndo} className="inline-flex h-10 items-center rounded-full px-3 text-sm text-muted-foreground">
-          撤销
-        </button>
-      ) : (
-        <button type="button" onClick={onTake} className="inline-flex h-10 items-center rounded-full bg-primary px-3.5 text-sm text-primary-foreground">
-          已吃
-        </button>
-      )}
-    </div>
+    </li>
   );
 }
