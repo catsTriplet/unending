@@ -12,13 +12,14 @@ import { useNow } from "@/clock";
 import { useDb } from "@/state/hooks";
 import { PhotoThumb } from "@/components/PhotoThumb";
 import { performCheckIn, performUndo } from "@/storage/db";
-import { useToast } from "@/components/toast";
+import { useStorageAction, useToast } from "@/components/toast";
 import { CATEGORY_ORDER, summarizeCategory } from "./categorySummary";
 
 export function HomePage() {
   const db = useDb();
   const { today, time } = useNow();
   const toast = useToast();
+  const storageAction = useStorageAction();
   const groups = homeGroups(db.items, today);
   const prompt = calendarPrompt(db.items, db.exports, today, time, db.rewriteIds);
   const hasItems = db.items.length > 0;
@@ -74,8 +75,8 @@ export function HomePage() {
                 <DoseRow
                   key={`${row.item.id}-${row.slot}`}
                   row={row}
-                  onTake={() => {
-                    const result = performCheckIn(row.item.id, row.slot, today, new Date().toISOString());
+                  onTake={storageAction(async () => {
+                    const result = await performCheckIn(row.item.id, row.slot, today, new Date().toISOString());
                     if (!result.ok) {
                       toast(result.reason === "duplicate" ? "这个时间今天已经记过" : "这次没记上");
                       return;
@@ -86,12 +87,12 @@ export function HomePage() {
                       const deducted = result.item.checkIns.at(-1)?.deductedDose ?? 0;
                       toast(`已记下这一次，库存减去 ${formatDose(deducted)}${result.item.doseUnit ?? ""}`);
                     }
-                  }}
-                  onUndo={() => {
-                    const result = performUndo(row.item.id, row.slot, today, new Date().toISOString());
+                  })}
+                  onUndo={storageAction(async () => {
+                    const result = await performUndo(row.item.id, row.slot, today, new Date().toISOString());
                     if (!result.ok) toast("没有可撤销的记录");
                     else toast(result.restored > 0 ? `已撤销，库存加回 ${formatDose(result.restored)}${row.item.doseUnit ?? ""}` : "已撤销");
-                  }}
+                  })}
                 />
               ))}
             </Group>

@@ -10,7 +10,6 @@ import type { ItemKind } from "@/domain";
 import { isNativeApp } from "@/native/platform";
 import { photoRejectReason } from "@/photos/limits";
 import { compressImage } from "@/photos/compress";
-import { deletePhoto, savePhoto } from "@/photos/db";
 import { scanExpiry } from "@/scan/expiryScan";
 import type { DateCandidate } from "@/scan/expiryScan";
 import { saveItem } from "@/storage/db";
@@ -121,18 +120,17 @@ export function ScanPage() {
     setError("");
     setBusy("save");
     const photoId = crypto.randomUUID();
-    let photoStored = false;
     try {
-      await savePhoto(photoId, await compressImage(photo));
-      photoStored = true;
+      const blob = await compressImage(photo);
       item.attachments = [{ id: photoId, createdAt: timestamp, name: attachmentName(photo.name) }];
       item.photoId = photoId;
-      saveItem(item, now.today, now.time, generateEvents(item, now.today, now.time).length > 0);
-      toast("已保存在这台设备上");
-      if (mounted.current) navigate(`/items/${item.id}`, { replace: true });
-    } catch (failure) {
-      if (photoStored) await deletePhoto(photoId).catch(() => undefined);
-      if (mounted.current) setError(failure instanceof Error ? failure.message : "没有保存成功，请重试。");
+      await saveItem(item, now.today, now.time, generateEvents(item, now.today, now.time).length > 0, { id: photoId, blob });
+      if (mounted.current) {
+        toast("已保存在这台设备上");
+        navigate(`/items/${item.id}`, { replace: true });
+      }
+    } catch {
+      if (mounted.current) setError("没有保存成功。照片还在这页，请稍后重试。");
     } finally {
       saving.current = false;
       if (mounted.current) setBusy(null);

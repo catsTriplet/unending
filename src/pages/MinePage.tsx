@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { homeGroups } from "@/domain";
 import { useNow } from "@/clock";
-import { deleteAllPhotos } from "@/photos/db";
 import { useDb } from "@/state/hooks";
 import { clearRecords } from "@/storage/db";
 import { resetSettings } from "@/storage/settings";
@@ -16,13 +15,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { BackupPanel } from "@/components/BackupPanel";
-import { useToast } from "@/components/toast";
+import { useStorageAction, useToast } from "@/components/toast";
 import { CATEGORY_ORDER, summarizeCategory } from "./categorySummary";
 
 export function MinePage() {
   const db = useDb();
   const { today } = useNow();
   const toast = useToast();
+  const storageAction = useStorageAction();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const groups = homeGroups(db.items, today);
   const summaries = CATEGORY_ORDER.map((kind) => summarizeCategory(db.items, kind, today));
@@ -83,13 +83,12 @@ export function MinePage() {
             <Button
               variant="destructive"
               className="h-11"
-              onClick={() => {
-                clearRecords();
+              onClick={storageAction(async () => {
+                await clearRecords();
                 resetSettings();
-                void deleteAllPhotos().catch(() => undefined);
                 setConfirmOpen(false);
                 toast("已清除本机数据");
-              }}
+              })}
             >
               清除
             </Button>

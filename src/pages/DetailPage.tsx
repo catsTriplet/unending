@@ -13,7 +13,6 @@ import {
 } from "@/domain";
 import type { CalendarEvent } from "@/domain";
 import { useNow } from "@/clock";
-import { deletePhoto } from "@/photos/db";
 import { downloadIcs } from "@/reminders/download";
 import { useDb } from "@/state/hooks";
 import { findCheckIn } from "@/domain";
@@ -29,7 +28,7 @@ import {
 import { ExportDialog } from "@/components/ExportDialog";
 import { KindBadge } from "@/components/KindBadge";
 import { PhotoGallery } from "@/components/PhotoGallery";
-import { useToast } from "@/components/toast";
+import { useStorageAction, useToast } from "@/components/toast";
 
 export function DetailPage() {
   const { id } = useParams();
@@ -37,6 +36,7 @@ export function DetailPage() {
   const { today, time } = useNow();
   const navigate = useNavigate();
   const toast = useToast();
+  const storageAction = useStorageAction();
   const item = db.items.find((entry) => entry.id === id);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -161,19 +161,19 @@ export function DetailPage() {
                       <Button
                         variant="outline"
                         className="h-10 bg-background"
-                        onClick={() => {
-                          const result = performUndo(item.id, slot, today, new Date().toISOString());
+                        onClick={storageAction(async () => {
+                          const result = await performUndo(item.id, slot, today, new Date().toISOString());
                           if (!result.ok) toast("没有可撤销的记录");
                           else toast(result.restored > 0 ? `已撤销，库存加回 ${formatDose(result.restored)}${item.doseUnit ?? ""}` : "已撤销");
-                        }}
+                        })}
                       >
                         撤销
                       </Button>
                     ) : (
                       <Button
                         className="h-10"
-                        onClick={() => {
-                          const result = performCheckIn(item.id, slot, today, new Date().toISOString());
+                        onClick={storageAction(async () => {
+                          const result = await performCheckIn(item.id, slot, today, new Date().toISOString());
                           if (!result.ok) {
                             toast(result.reason === "duplicate" ? "这个时间今天已经记过" : result.reason === "not-today" ? "只能记今天的" : "这次没记上");
                             return;
@@ -184,7 +184,7 @@ export function DetailPage() {
                             const deducted = result.item.checkIns.at(-1)?.deductedDose ?? 0;
                             toast(`已记下这一次，库存减去 ${formatDose(deducted)}${result.item.doseUnit ?? ""}`);
                           }
-                        }}
+                        })}
                       >
                         已吃
                       </Button>
@@ -225,14 +225,11 @@ export function DetailPage() {
             <Button
               variant="destructive"
               className="h-11"
-              onClick={() => {
-                const photoIds = new Set(item.attachments.map((attachment) => attachment.id));
-                if (item.photoId) photoIds.add(item.photoId);
-                for (const photoId of photoIds) void deletePhoto(photoId).catch(() => undefined);
-                removeItem(item.id);
+              onClick={storageAction(async () => {
+                await removeItem(item.id);
                 toast("已从本机删除");
                 navigate("/items", { replace: true });
-              }}
+              })}
             >
               删除
             </Button>
@@ -252,20 +249,20 @@ export function DetailPage() {
             try {
               const delivery = await downloadIcs(queue, `未央-${today}.ics`);
               if (delivery === "cancelled") {
-                markRewrite(item.id);
+                await markRewrite(item.id);
                 toast("先不导出。首页会出现补写");
                 return;
               }
-              recordWritten(queue.map(toExportKey), today, time);
+              await recordWritten(queue.map(toExportKey), today, time);
               toast(delivery === "shared" ? `已交出 ${queue.length} 条日历事件` : `已下载 ${queue.length} 条日历事件`);
             } catch {
-              markRewrite(item.id);
+              try { await markRewrite(item.id); } catch { toast("没能保存日历状态，请重试。"); return; }
               toast("导出没有完成，可以再试一次");
             }
           })();
         }}
-        onSkip={() => {
-          markRewrite(item.id);
+        onSkip={async () => {
+          try { await markRewrite(item.id); } catch { toast("没能保存日历状态，请重试。"); return; }
           setExportOpen(false);
           toast("先不导出。首页会出现补写");
         }}

@@ -15,13 +15,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useToast } from "@/components/toast";
+import { useStorageAction, useToast } from "@/components/toast";
 
 export function BackupPanel() {
   const db = useDb();
   const settings = useSettings();
   const { today } = useNow();
   const toast = useToast();
+  const storageAction = useStorageAction();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -116,9 +117,9 @@ export function BackupPanel() {
             <Button
               variant="destructive"
               className="h-11"
-              onClick={() => {
+              onClick={storageAction(async () => {
                 if (!pending) return;
-                restoreSnapshot({
+                await restoreSnapshot({
                   items: pending.items,
                   exports: pending.exports,
                   rewriteIds: pending.rewriteIds,
@@ -126,7 +127,7 @@ export function BackupPanel() {
                 saveSettings(pending.settings);
                 closePending();
                 toast("已用备份替换本机记录");
-              }}
+              })}
             >
               替换本机数据
             </Button>

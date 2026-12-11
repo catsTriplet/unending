@@ -1,3 +1,4 @@
+import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildBackup, parseBackup } from "@/backup/format";
 import { createEmptyItem } from "@/domain";
@@ -23,6 +24,7 @@ const localStorageMock = {
 beforeEach(() => {
   memory.clear();
   vi.stubGlobal("localStorage", localStorageMock);
+  vi.stubGlobal("indexedDB", new IDBFactory());
   vi.resetModules();
 });
 
@@ -43,6 +45,7 @@ describe("local restore", () => {
       ]),
     );
     const db = await import("./db");
+    await db.initializeStorage();
     expect(db.getSnapshot().items[0]?.attachments[0]?.id).toBe("old-photo");
     expect(db.getSnapshot().items[0]?.photoId).toBe("old-photo");
 
@@ -65,7 +68,7 @@ describe("local restore", () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(db.getSnapshot().items.map((item) => item.id)).toEqual(["food-1"]);
-    db.restoreSnapshot({
+    await db.restoreSnapshot({
       items: parsed.backup.items,
       exports: parsed.backup.exports,
       rewriteIds: parsed.backup.rewriteIds,
@@ -76,6 +79,10 @@ describe("local restore", () => {
     expect(db.getSnapshot().items[0]?.attachments[0]?.name).toBe("收据.jpg");
     expect(settings.getSettings().reminderLeads).toEqual([7, 0]);
     expect(settings.getSettings().lowStockThreshold).toBe(5);
-    expect(JSON.parse(memory.get("weiyang:items") ?? "[]")[0].name).toBe("电扇");
+    vi.resetModules();
+    const reopened = await import("./db");
+    await reopened.initializeStorage();
+    expect(reopened.getSnapshot().items[0]?.name).toBe("电扇");
+    expect(JSON.parse(memory.get("weiyang:items") ?? "[]")[0].name).toBe("牛奶");
   });
 });

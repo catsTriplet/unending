@@ -26,6 +26,11 @@ android {
         }
     }
     buildTypes {
+        scanPreview {
+            initWith debug
+            applicationIdSuffix ".scanpreview2"
+            matchingFallbacks = ["debug"]
+        }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

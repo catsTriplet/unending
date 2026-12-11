@@ -19,7 +19,7 @@ import { useDb } from "@/state/hooks";
 import { PhotoThumb } from "@/components/PhotoThumb";
 import { markRewrite, performCheckIn, performUndo, recordWritten, setReminderClosed } from "@/storage/db";
 import { ExportDialog } from "@/components/ExportDialog";
-import { useToast } from "@/components/toast";
+import { useStorageAction, useToast } from "@/components/toast";
 import { cn } from "@/lib/utils";
 
 type Filter = "all" | "overdue" | "soon" | "done";
@@ -35,6 +35,7 @@ export function ReminderPage() {
   const db = useDb();
   const { today, time } = useNow();
   const toast = useToast();
+  const storageAction = useStorageAction();
   const [filter, setFilter] = useState<Filter>("all");
   const [queue, setQueue] = useState<CalendarEvent[]>([]);
   const [exportOpen, setExportOpen] = useState(false);
@@ -119,17 +120,17 @@ export function ReminderPage() {
             <DoseCard
               key={`${row.item.id}-${row.slot}`}
               row={row}
-              onTake={() => {
-                const result = performCheckIn(row.item.id, row.slot, today, new Date().toISOString());
+              onTake={storageAction(async () => {
+                const result = await performCheckIn(row.item.id, row.slot, today, new Date().toISOString());
                 if (!result.ok) toast(result.reason === "duplicate" ? "这个时间今天已经记过" : "这次没记上");
                 else if (result.notice === "stock-empty") toast("已记下。库存已经是 0");
                 else toast("已记下这一次");
-              }}
-              onUndo={() => {
-                const result = performUndo(row.item.id, row.slot, today, new Date().toISOString());
+              })}
+              onUndo={storageAction(async () => {
+                const result = await performUndo(row.item.id, row.slot, today, new Date().toISOString());
                 if (!result.ok) toast("没有可撤销的记录");
                 else toast("已撤销");
-              }}
+              })}
             />
           ))}
         </Group>
@@ -158,7 +159,7 @@ export function ReminderPage() {
               <button
                 type="button"
                 className="inline-flex h-10 shrink-0 items-center rounded-full px-3 text-sm text-primary"
-                onClick={() => setReminderClosed(row.item.id, true, new Date().toISOString())}
+                onClick={storageAction(() => setReminderClosed(row.item.id, true, new Date().toISOString()))}
               >
                 完成
               </button>
@@ -195,17 +196,17 @@ export function ReminderPage() {
                 <p className="truncate font-hand">{item.name}</p>
                 <p className="mt-0.5 text-xs">{item.reminderDate ? expiryPhrase(item.reminderDate, today) : "已关闭"}</p>
               </Link>
-              <button type="button" className="inline-flex h-10 items-center px-2 text-sm text-muted-foreground" onClick={() => setReminderClosed(item.id, false, new Date().toISOString())}>
+              <button type="button" className="inline-flex h-10 items-center px-2 text-sm text-muted-foreground" onClick={storageAction(() => setReminderClosed(item.id, false, new Date().toISOString()))}>
                 重新打开
               </button>
             </div>
           ))}
           {doneDoses.map((row) => (
-            <DoseCard key={`${row.item.id}-${row.slot}`} row={row} onTake={() => undefined} onUndo={() => {
-              const result = performUndo(row.item.id, row.slot, today, new Date().toISOString());
+            <DoseCard key={`${row.item.id}-${row.slot}`} row={row} onTake={() => undefined} onUndo={storageAction(async () => {
+              const result = await performUndo(row.item.id, row.slot, today, new Date().toISOString());
               if (!result.ok) toast("没有可撤销的记录");
               else toast("已撤销");
-            }} />
+            })} />
           ))}
         </Group>
       ) : null}
@@ -221,20 +222,20 @@ export function ReminderPage() {
             try {
               const delivery = await downloadIcs(queue, `未央-${today}.ics`);
               if (delivery === "cancelled") {
-                for (const event of queue) markRewrite(event.itemId);
+                await Promise.all([...new Set(queue.map((event) => event.itemId))].map((id) => markRewrite(id)));
                 toast("先不导出");
                 return;
               }
-              recordWritten(queue.map(toExportKey), today, time);
+              await recordWritten(queue.map(toExportKey), today, time);
               toast(delivery === "shared" ? `已交出 ${queue.length} 条日历事件` : `已下载 ${queue.length} 条日历事件`);
             } catch {
-              for (const event of queue) markRewrite(event.itemId);
+              try { await Promise.all([...new Set(queue.map((event) => event.itemId))].map((id) => markRewrite(id))); } catch { toast("没能保存日历状态，请重试。"); return; }
               toast("导出没有完成，可以再试一次");
             }
           })();
         }}
-        onSkip={() => {
-          for (const event of queue) markRewrite(event.itemId);
+        onSkip={async () => {
+          try { await Promise.all([...new Set(queue.map((event) => event.itemId))].map((id) => markRewrite(id))); } catch { toast("没能保存日历状态，请重试。"); return; }
           setExportOpen(false);
           toast("先不导出");
         }}

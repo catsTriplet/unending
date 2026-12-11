@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   createEmptyItem,
@@ -42,6 +42,7 @@ export function EditPage() {
   const now = useNow();
   const navigate = useNavigate();
   const toast = useToast();
+  const saving = useRef(false);
   const existing = id ? db.items.find((item) => item.id === id) : undefined;
   const [baseline] = useState<Item | null>(() => (existing ? structuredClone(existing) : null));
   const [pendingItem, setPendingItem] = useState<Item | null>(null);
@@ -132,15 +133,24 @@ export function EditPage() {
       setWarnOpen(true);
       return;
     }
-    commit(next, mode);
+    void commit(next, mode);
   }
 
-  function commit(item: Item, mode: "save" | "export") {
+  async function commit(item: Item, mode: "save" | "export") {
     const exportsAfter = baseline
       ? reconcileExportedKeys(baseline, item, db.exports, now.today, now.time)
       : db.exports;
     const events = pendingEvents(generateEvents(item, now.today, now.time), exportsAfter);
-    saveItem(item, now.today, now.time, mode === "save" && events.length > 0);
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await saveItem(item, now.today, now.time, mode === "save" && events.length > 0);
+    } catch {
+      setError("没有保存成功。修改还在这页，请重试。");
+      return;
+    } finally {
+      saving.current = false;
+    }
     if (mode === "save" || events.length === 0) {
       toast(mode === "export" ? "已保存。没有新的提醒需要导出" : "已保存在这台设备上");
       navigate(`/items/${item.id}`, { replace: true });
@@ -183,7 +193,7 @@ export function EditPage() {
               className="h-11"
               onClick={() => {
                 setWarnOpen(false);
-                if (pendingItem) commit(pendingItem, pendingMode);
+                if (pendingItem) void commit(pendingItem, pendingMode);
               }}
             >
               继续保存
@@ -205,21 +215,21 @@ export function EditPage() {
             try {
               const delivery = await downloadIcs(queue, `未央-${now.today}.ics`);
               if (delivery === "cancelled") {
-                markRewrite(item.id);
+                await markRewrite(item.id);
                 toast("已保存。日历还没导出，首页会出现补写");
                 return;
               }
-              recordWritten(queue.map(toExportKey), now.today, now.time);
+              await recordWritten(queue.map(toExportKey), now.today, now.time);
               toast(delivery === "shared" ? `已交出 ${queue.length} 条日历事件` : `已下载 ${queue.length} 条日历事件`);
             } catch {
-              markRewrite(item.id);
+              try { await markRewrite(item.id); } catch { toast("没能保存日历状态，请重试。"); return; }
               toast("导出没有完成，记录已留在本机");
             }
           })();
         }}
-        onSkip={() => {
+        onSkip={async () => {
           const item = pendingItem ?? draft;
-          markRewrite(item.id);
+          try { await markRewrite(item.id); } catch { toast("没能保存日历状态，请重试。"); return; }
           setExportOpen(false);
           toast("已保存。日历还没导出，首页会出现补写");
           navigate(`/items/${item.id}`, { replace: true });

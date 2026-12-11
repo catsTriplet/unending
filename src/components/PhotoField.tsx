@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { MAX_ATTACHMENTS, attachmentName } from "@/domain";
 import type { Attachment } from "@/domain";
 import { compressImage } from "@/photos/compress";
-import { deletePhoto, savePhoto } from "@/photos/db";
+import { savePhoto } from "@/photos/db";
 import { isNativeApp } from "@/native/platform";
 import { Button } from "@/components/ui/button";
 import { PhotoGallery } from "./PhotoGallery";
@@ -80,7 +80,6 @@ export function PhotoField({
         <PhotoGallery
           attachments={attachments}
           onRemove={(id) => {
-            void deletePhoto(id).catch(() => undefined);
             onChange(attachments.filter((attachment) => attachment.id !== id));
           }}
         />
