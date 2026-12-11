@@ -10,6 +10,7 @@ import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.TextRecognizer;
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions;
+import java.io.File;
 import java.io.IOException;
 
 @CapacitorPlugin(name = "ExpiryText")
@@ -21,7 +22,8 @@ public class ExpiryTextPlugin extends Plugin {
             call.reject("Missing image", "IMAGE_UNAVAILABLE");
             return;
         }
-        Uri uri = Uri.parse(value);
+        // Android camera may return a bare absolute path for an app-local capture.
+        Uri uri = value.startsWith("/") ? Uri.fromFile(new File(value)) : Uri.parse(value);
         if (!"content".equals(uri.getScheme()) && !"file".equals(uri.getScheme())) {
             call.reject("Only local images can be read", "IMAGE_UNAVAILABLE");
             return;
