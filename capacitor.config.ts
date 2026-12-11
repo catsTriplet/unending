@@ -10,9 +10,9 @@ const config: CapacitorConfig = {
   appId: "app.unending.weiyang",
   appName: "未央",
   webDir: "dist",
-  backgroundColor: "#F6EFE2",
+  backgroundColor: "#F7F4EB",
   android: {
-    backgroundColor: "#F6EFE2",
+    backgroundColor: "#F7F4EB",
   },
   server: {
     androidScheme: "https",
@@ -27,7 +27,7 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchAutoHide: true,
       launchShowDuration: 0,
-      backgroundColor: "#F6EFE2",
+      backgroundColor: "#F7F4EB",
       showSpinner: false,
     },
   },

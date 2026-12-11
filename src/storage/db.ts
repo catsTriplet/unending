@@ -179,6 +179,18 @@ export function setReminderClosed(id: string, closed: boolean, nowIso: string) {
   });
 }
 
+export function setItemArchived(id: string, archived: boolean, nowIso: string) {
+  return commit((current) => {
+    const item = current.items.find((entry) => entry.id === id);
+    if (!item || item.kind === "reminder") return { value: undefined };
+    const next = { ...item, closedAt: archived ? nowIso : null, updatedAt: nowIso };
+    return {
+      next: { ...current, items: current.items.map((entry) => (entry.id === id ? next : entry)) },
+      value: undefined,
+    };
+  });
+}
+
 export async function clearRecords() {
   // Once migrated, these keys are not read again; clear them as part of the user's reset.
   for (const key of [ITEMS_KEY, EXPORTS_KEY, REWRITE_KEY]) localStorage.removeItem(key);

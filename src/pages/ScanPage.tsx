@@ -41,10 +41,11 @@ export function ScanPage() {
   const [image, setImage] = useState<{ photo: File; preview: string } | null>(null);
   const photo = image?.photo;
   const preview = image?.preview;
-  const [busy, setBusy] = useState<"camera" | "scan" | "save" | null>(null);
+  const [busy, setBusy] = useState<"camera" | "gallery" | "scan" | "save" | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [name, setName] = useState("");
+  const [notes, setNotes] = useState("");
   const [kind, setKind] = useState<ScanKind>("food");
   const [date, setDate] = useState<string | null>(null);
   const [candidates, setCandidates] = useState<DateCandidate[]>([]);
@@ -84,16 +85,16 @@ export function ScanPage() {
     }
   }, [native]);
 
-  const takePhoto = useCallback(async (returnHomeOnCancel = false) => {
+  const takePhoto = useCallback(async (returnHomeOnCancel = false, source: "camera" | "gallery" = "camera") => {
     if (!native) { fileInput.current?.click(); return; }
     if (scanning.current) return;
     scanning.current = true;
-    setBusy("camera");
+    setBusy(source);
     setError("");
     try {
-      const { takePhotoForScan } = await import("@/native/photos");
+      const { takePhotoForScan, choosePhotoForScan } = await import("@/native/photos");
       if (!mounted.current) return;
-      const capture = await takePhotoForScan();
+      const capture = await (source === "camera" ? takePhotoForScan() : choosePhotoForScan());
       if (!mounted.current) return;
       if (capture) await preparePhoto(capture.file, capture.uri);
       else if (returnHomeOnCancel) void navigate(-1);
@@ -107,7 +108,7 @@ export function ScanPage() {
   }, [native, navigate, preparePhoto]);
 
   useEffect(() => {
-    // Only a fresh tap from Home opens the camera. Back/forward/reload must
+    // Only a fresh tap on the camera shortcut opens the camera. Back/forward/reload must
     // never reopen it, and React StrictMode must not invoke it twice.
     if (!native || navigationType !== "PUSH" || location.state?.openCamera !== true || launchedFromHome.current) return;
     launchedFromHome.current = true;
@@ -123,6 +124,7 @@ export function ScanPage() {
     const item = {
       ...createEmptyItem(kind, crypto.randomUUID(), timestamp),
       name: name.trim() || "未命名物品",
+      notes: notes.trim(),
       reminderLeads: [...settings.reminderLeads],
       lowStockMode: settings.lowStockMode,
       lowStockThreshold: settings.lowStockThreshold,
@@ -140,7 +142,7 @@ export function ScanPage() {
       item.photoId = photoId;
       await saveItem(item, now.today, now.time, generateEvents(item, now.today, now.time).length > 0, { id: photoId, blob });
       if (mounted.current) {
-        toast("已保存在这台设备上");
+        toast("已记下 · 保存在这台设备上");
         navigate(`/items/${item.id}`, { replace: true });
       }
     } catch {
@@ -153,10 +155,10 @@ export function ScanPage() {
 
   return (
     <div className="mx-auto grid max-w-sm gap-4 pt-3">
-      <Link to="/" className="w-fit py-2 text-sm text-muted-foreground">返回首页</Link>
       <header>
-        <h1 className="text-xl font-semibold">{photo ? "核对日期" : "拍照添加"}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">把有效期那一面拍清楚。照片只留在这台设备上。</p>
+        <Link to="/" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">返回首页</Link>
+        <h1 className="text-2xl font-bold tracking-tight">{photo ? "核对日期" : "拍照添加"}</h1>
+        {!photo ? <p className="mt-1 text-sm text-muted-foreground">把包装上的日期拍清楚。照片只留在这台设备上。</p> : null}
       </header>
       <input
         ref={fileInput}
@@ -170,15 +172,16 @@ export function ScanPage() {
         }}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" className="h-11" disabled={busy !== null} onClick={() => void takePhoto()}>
+        <Button type="button" className="h-11" variant={photo ? "outline" : "default"} disabled={busy !== null} onClick={() => void takePhoto()}>
           {busy === "camera" ? "正在打开相机…" : busy === "scan" ? "正在读日期…" : photo ? (native ? "重拍" : "换一张") : (native ? "打开相机" : "选择照片")}
         </Button>
-        {busy !== "save" ? <Link to="/items/new" className="py-2 text-sm text-primary">手动添加</Link> : null}
+        {native ? <Button type="button" className="h-11" variant="outline" disabled={busy !== null} onClick={() => void takePhoto(false, "gallery")}>从相册选</Button> : null}
+        {busy !== "save" && !photo ? <Link to="/items/new" className="py-2 text-sm text-primary">手动添加</Link> : null}
       </div>
       {photo ? (
-        <section aria-label="确认记录" className="grid gap-4 rounded-xl border border-border bg-card p-4">
-          {preview ? <img src={preview} alt="此次拍摄的包装" className="max-h-44 w-full rounded-lg bg-background object-contain" /> : null}
-          <p className="text-sm text-muted-foreground" aria-live="polite">{busy === "scan" ? "正在读日期…" : notice}</p>
+        <section aria-label="确认记录" className="grid gap-3 border-t pt-3">
+          {preview ? <img src={preview} alt="此次拍摄的包装" className="h-40 w-full rounded-lg bg-muted object-contain" /> : null}
+          <p className="rounded-md border-l-2 border-primary/65 bg-muted px-3 py-2 text-sm text-muted-foreground" aria-live="polite">{busy === "scan" ? "正在读日期…" : notice}</p>
           <label className="grid min-w-0 gap-1 text-sm font-medium">
             {date ? dateLabel : `选择${dateLabel}`}
             <Input
@@ -222,6 +225,10 @@ export function ScanPage() {
                 onChange={(event) => setKind(event.target.value as ScanKind)}>
                 {SCAN_KINDS.map((entry) => <option key={entry} value={entry}>{kindLabel(entry)}</option>)}
               </select>
+            </label>
+            <label className="grid gap-1 text-sm">
+              备注（可选）
+              <textarea className="min-h-14 resize-y rounded-md border border-input bg-card p-2 text-base" value={notes} onChange={(event) => setNotes(event.target.value)} />
             </label>
           </fieldset>
           <Button type="button" className="h-11" disabled={!date || busy !== null} onClick={() => void save()}>

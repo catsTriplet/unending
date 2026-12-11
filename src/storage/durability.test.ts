@@ -53,6 +53,21 @@ describe("record and photo transaction", () => {
     expect(await (await loadPhoto("legacy-photo"))?.text()).toBe("old JPEG");
   });
 
+  it("archives and restores an item without dropping its photo or changing its date", async () => {
+    const db = await import("./db");
+    const { loadPhoto } = await import("@/photos/db");
+    const item = itemWithPhoto("archive-item", "archive-photo");
+    await db.saveItem(item, today, "08:00", true, { id: "archive-photo", blob: new Blob(["retained"]) });
+    await db.setItemArchived(item.id, true, timestamp);
+    vi.resetModules();
+    const reopened = await import("./db");
+    await reopened.initializeStorage();
+    expect(reopened.getSnapshot().items[0]).toMatchObject({ closedAt: timestamp, packExpiryDate: "2027-12-01" });
+    expect(await (await loadPhoto("archive-photo"))?.text()).toBe("retained");
+    await reopened.setItemArchived(item.id, false, timestamp);
+    expect(reopened.getSnapshot().items[0]).toMatchObject({ closedAt: null, photoId: "archive-photo" });
+  });
+
   it("rolls back the record if the photo write fails after the record write has been queued", async () => {
     const db = await import("./db");
     const { loadPhoto, savePhoto } = await import("@/photos/db");

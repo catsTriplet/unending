@@ -129,6 +129,7 @@ export function calendarPrompt(
   let renew = false;
 
   for (const item of items) {
+    if (item.closedAt) continue;
     const events = generateEvents(item, today, nowTime);
     const pending = pendingEvents(events, exported);
     if (pending.some((event) => event.kind === "expiry")) rewrite = true;

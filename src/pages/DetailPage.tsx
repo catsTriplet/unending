@@ -16,7 +16,7 @@ import { useNow } from "@/clock";
 import { downloadIcs } from "@/reminders/download";
 import { useDb } from "@/state/hooks";
 import { findCheckIn } from "@/domain";
-import { markRewrite, performCheckIn, performUndo, recordWritten, removeItem } from "@/storage/db";
+import { markRewrite, performCheckIn, performUndo, recordWritten, removeItem, setItemArchived } from "@/storage/db";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -82,21 +82,22 @@ export function DetailPage() {
         <Link to="/items" className="inline-flex min-h-11 items-center text-sm text-muted-foreground">返回</Link>
         <Link to={`/items/${item.id}/edit`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary">编辑</Link>
       </div>
-      <PhotoGallery attachments={item.attachments} />
-      <div>
+      <h1 className="text-2xl font-bold tracking-tight leading-snug">{item.name}</h1>
+      <PhotoGallery attachments={item.attachments} hero />
+      <div className="flex items-center justify-between gap-3">
         <KindBadge kind={item.kind} />
-        <h1 className="mt-2 text-xl leading-snug">{item.name}</h1>
+        <span className="specimen-stamp">{item.closedAt ? item.kind === "reminder" ? "已完成" : "已归档" : "已记下"}</span>
       </div>
       <section className="border-y border-border/80 py-4">
-        <p className="text-xs text-muted-foreground">到期日</p>
-        <p className="mt-1 text-[1.75rem] font-normal">{expiry.effective ? formatChineseDate(expiry.effective) : "未设置"}</p>
+        <p className="text-sm text-muted-foreground">{item.kind === "appliance" ? "保修截止日" : item.kind === "reminder" ? "提醒日期" : "到期日"}</p>
+        <p className="mt-1 text-[1.75rem] font-semibold tracking-tight">{expiry.effective ? formatChineseDate(expiry.effective) : "未设置"}</p>
         <p className="mt-1 text-sm">{expiryPhrase(expiry.effective, today)}</p>
         {expiry.overridden && expiry.computed ? (
           <p className="mt-2 text-sm text-muted-foreground">按规则原本是 {formatChineseDate(expiry.computed)}，你改成了上面的日期。</p>
         ) : null}
       </section>
 
-      <section className="grid gap-2 rounded-xl border border-border bg-card px-4 py-4 text-sm">
+      <dl className="grid gap-2 border-b pb-4 text-sm">
         <Fact label="提醒" value={leads || "不生成到期日提醒"} />
         <Fact label="已导出" value={`${exported.length} 条`} />
         <Fact label="还未导出" value={`${pending.length} 条`} />
@@ -122,9 +123,9 @@ export function DetailPage() {
             <Fact label="填写的截止日" value={showDate(item.warrantyEndDate)} />
           </>
         ) : null}
-      </section>
+      </dl>
 
-      {item.kind === "medicine" ? (
+      {item.kind === "medicine" && !item.closedAt ? (
         <section className="grid gap-3 rounded-xl border border-border bg-card px-4 py-4">
           <h2 className="font-semibold">库存和今天</h2>
           <Fact label="填写的到期日" value={showDate(item.typedExpiryDate)} />
@@ -196,9 +197,9 @@ export function DetailPage() {
           </div>
           <Button variant="outline" className="h-11" onClick={openExport}>续写日历</Button>
         </section>
-      ) : (
+      ) : !item.closedAt ? (
         <Button variant="outline" className="h-11" onClick={openExport}>导出未写入的提醒</Button>
-      )}
+      ) : null}
 
       {stockDrift && stock.expectedEmptyDate ? (
         <p className="rounded-xl bg-accent px-4 py-3 text-sm leading-relaxed text-accent-foreground">
@@ -211,7 +212,13 @@ export function DetailPage() {
         </p>
       ) : null}
 
-      <Button variant="destructive" className="h-11" onClick={() => setDeleteOpen(true)}>删除</Button>
+      {item.kind !== "reminder" ? (
+        <Button variant="outline" className="h-11" onClick={storageAction(async () => {
+          await setItemArchived(item.id, !item.closedAt, new Date().toISOString());
+          toast(item.closedAt ? "已恢复记录" : exported.length ? "已归档；系统日历中已导出的事件不会取消" : "已归档，可在标本册恢复");
+        })}>{item.closedAt ? "恢复记录" : "归档记录"}</Button>
+      ) : null}
+      <Button variant="ghost" className="h-11 text-destructive" onClick={() => setDeleteOpen(true)}>删除记录</Button>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>

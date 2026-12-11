@@ -34,6 +34,7 @@ export function MinePage() {
 
   return (
     <div>
+      <h1 className="mb-1 text-2xl font-bold tracking-tight">我的</h1>
       <p className="mb-5 text-sm leading-relaxed text-muted-foreground">数据只留在这台设备上，不用账号。</p>
       <section className="mb-4 rounded-xl border border-border bg-card px-4 py-4">
         <p className="font-hand text-xs text-muted-foreground">记录</p>

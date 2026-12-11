@@ -1,129 +1,71 @@
-import { useId, useMemo, useState } from "react";
-import { ArrowRight, Bell, CalendarDays, ChevronLeft, ChevronRight, Droplets, Milk, Package, Pill } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Bell, ChevronRight, Droplets, Milk, Package, Pill } from "lucide-react";
 import { Link } from "react-router-dom";
-import { addCalendarDays, calendarPrompt, daysBetween, homeGroups, kindShortLabel } from "@/domain";
+import { calendarPrompt, daysBetween, homeGroups, kindShortLabel } from "@/domain";
 import { useNow } from "@/clock";
 import { useDb, usePhotoUrl } from "@/state/hooks";
-import { dateStrip, expiryCalendar, reminderHints } from "./homeDashboard";
+import { expiryCalendar, reminderHints } from "./homeDashboard";
 import type { ExpiryEntry } from "./homeDashboard";
-import "./HomePage.css";
 
-const itemIcons = { food: Milk, cosmetic: Droplets, medicine: Pill, appliance: Package, reminder: Bell };
-const locale = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric", timeZone: "UTC" });
+const icons = { food: Milk, cosmetic: Droplets, medicine: Pill, appliance: Package, reminder: Bell };
 const weekday = new Intl.DateTimeFormat("zh-CN", { weekday: "short", timeZone: "UTC" });
-const withYear = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
-const stripLabel = (start: string, end: string) => `${locale.format(new Date(start))} – ${locale.format(new Date(end))}`;
+const shortDate = (date: string) => `${Number(date.slice(5,7))}月${Number(date.slice(8,10))}日`;
 
 export function HomePage() {
   const { today, time } = useNow();
   const { items, exports, rewriteIds } = useDb();
-  const [picked, setPicked] = useState<string | null>(null);
-  const selected = picked ?? today;
-  const selectedTitle = useId();
   const { byDate, dates } = useMemo(() => expiryCalendar(items), [items]);
-  const strip = dateStrip(today, selected);
-  const selectedEntries = byDate.get(selected) ?? [];
-  const isToday = selected === today;
-  const older = dates.filter((date) => date < today);
-  const overdueCount = older.reduce((count, date) => count + (byDate.get(date)?.length ?? 0), 0);
-  const nextDate = dates.find((date) => date > selected);
+  const [showAll, setShowAll] = useState(false);
+  const due = dates.filter((date) => date <= today).flatMap((date) => byDate.get(date) ?? []);
+  const future = dates.filter((date) => date > today).flatMap((date) => byDate.get(date) ?? []);
+  const soon = future.filter(({ date }) => daysBetween(today, date) <= 7);
+  const next = showAll ? future : soon.slice(0,3);
   const reminders = reminderHints(homeGroups(items, today), calendarPrompt(items, exports, today, time, rewriteIds));
-
   return (
-    <div className="home-dashboard">
-      <header className="home-masthead">
-        <span className="home-wordmark"><span aria-hidden="true" />未央</span>
-        <Link to="/items" className="home-records">全部记录 <ArrowRight aria-hidden="true" size={15} /></Link>
+    <div>
+      <header className="flex min-h-11 items-center justify-between gap-3">
+        <p className="text-base font-semibold tracking-wider">未央 <span className="ml-1 text-xs font-normal tracking-normal text-muted-foreground">日常标本册</span></p>
+        <Link to="/items" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary">全部记录</Link>
       </header>
-
-      <h1 className="home-headline">到期日历</h1>
-      <section className="home-calendar" aria-label="按日期查看到期">
-        <div className="home-calendar-header">
-          <div>
-            <p className="home-range">{stripLabel(strip[0], strip[6])}</p>
-            <p className="home-year">{strip[0].slice(0, 4) === strip[6].slice(0, 4) ? strip[0].slice(0, 4) : `${strip[0].slice(0, 4)}–${strip[6].slice(0, 4)}`} 年</p>
-          </div>
-          <div className="home-week-actions">
-            {!isToday ? <button className="home-reset" type="button" onClick={() => setPicked(null)}>回今天</button> : null}
-            <button type="button" aria-label="前七天" className="home-week-arrow" onClick={() => setPicked(addCalendarDays(selected, -7))}><ChevronLeft aria-hidden="true" size={18} /></button>
-            <button type="button" aria-label="后七天" className="home-week-arrow" onClick={() => setPicked(addCalendarDays(selected, 7))}><ChevronRight aria-hidden="true" size={18} /></button>
-          </div>
-        </div>
-        <div className="home-date-strip">
-          {strip.map((date) => {
-            const count = byDate.get(date)?.length ?? 0;
-            return (
-              <button type="button" key={date} className="home-day" data-date={date} data-has-expiry={count > 0}
-                aria-label={`${withYear.format(new Date(date))}${date === today ? "，今天" : ""}，${count} 项到期`}
-                aria-pressed={date === selected} onClick={() => setPicked(date)}>
-                <span>{date === today ? "今天" : weekday.format(new Date(date))}</span>
-                <strong>{Number(date.slice(-2))}</strong>
-                <i aria-hidden="true" />
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="home-agenda" aria-labelledby={selectedTitle}>
-        <div className="home-agenda-heading" aria-live="polite">
-          <h2 id={selectedTitle}>{isToday ? "今天到期" : `${locale.format(new Date(selected))}到期`}</h2>
-          <span>{selectedEntries.length} 项</span>
-        </div>
-        {selectedEntries.length ? (
-          <ul className="home-item-list">{selectedEntries.map((entry) => <ExpiryRow key={entry.item.id} entry={entry} today={today} />)}</ul>
-        ) : (
-          <div className="home-agenda-empty">
-            <CalendarDays aria-hidden="true" size={20} strokeWidth={1.65} />
-            <span>{items.length === 0 ? "还没有物品，拍照记下第一件。" : isToday ? "今天没有物品到期。" : "这天没有物品到期。"}</span>
-            {items.length === 0 ? <Link to="/items/new">手动添加</Link> : null}
+      <div className="specimen-chronicle">
+        <time className="specimen-day" dateTime={today}><span>{Number(today.slice(5,7))} 月 · {weekday.format(new Date(today))}</span><strong>{Number(today.slice(8,10))}</strong></time>
+        <div className="min-w-0"><h1 className="text-2xl font-bold tracking-tight">今天要处理</h1><p className="mt-0.5 text-xs text-muted-foreground">{due.length ? `${due.length} 件物品已到期或逾期` : "看看接下来要到期的物品"}</p></div>
+      </div>
+      <section aria-label="今天到期和已过期">
+        {due.length ? <Rows entries={due} today={today} /> : (
+          <div className="flex items-center gap-3 border-b py-4">
+            <svg viewBox="0 0 55 57" aria-hidden="true" className="size-12 shrink-0 text-primary/70" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 53c3-9 8-15 11-25 2-7 3-14 3-22M28 39C24 30 17 24 8 23m24 7c7-3 14-9 17-16M33 19c-5-4-9-10-8-16 6 4 10 9 8 16m-18 9c-7-2-9-6-11-11 7 0 14 3 13 13m21-4c1-9 7-14 14-14-1 7-7 13-14 14m-11 17c-7-7-14-7-18-5 4 7 11 9 18 5" />
+            </svg>
+            <div><p className="text-sm font-semibold">今天没有要处理的物品</p><p className="mt-0.5 text-sm text-muted-foreground">{!items.length ? "拍张包装上的日期，记下第一件。" : "未来到期的物品在下面。"}</p></div>
           </div>
         )}
-        {nextDate && !selectedEntries.length ? (
-          <button type="button" className="home-next" onClick={() => setPicked(nextDate)}>
-            <span>下次到期 · {nextDate.slice(0, 4) === today.slice(0, 4) ? locale.format(new Date(nextDate)) : withYear.format(new Date(nextDate))}</span>
-            <ArrowRight aria-hidden="true" size={15} />
-          </button>
-        ) : null}
       </section>
-
-      {overdueCount > 0 ? (
-        <section className="home-overdue" aria-labelledby="home-overdue-title">
-          <div className="home-agenda-heading">
-            <h2 id="home-overdue-title">已过期</h2>
-            <span>{overdueCount} 项</span>
-          </div>
-          {isToday ? (
-            <ul className="home-item-list">{older.flatMap((date) => byDate.get(date) ?? []).map((entry) => <ExpiryRow key={entry.item.id} entry={entry} today={today} />)}</ul>
-          ) : <button type="button" className="home-next" onClick={() => setPicked(null)}>回今天查看 <ArrowRight aria-hidden="true" size={15} /></button>}
-        </section>
-      ) : null}
-
-      {reminders.length ? (
-        <Link to="/reminders" className="home-reminders">
-          <Bell aria-hidden="true" size={17} />
-          <span><strong>提醒与库存</strong><small>{reminders.join(" · ")}</small></span>
-          <ChevronRight className="home-chevron" aria-hidden="true" size={16} />
-        </Link>
-      ) : null}
+      <section aria-labelledby="specimen-next">
+        <div className="mt-5 flex items-center justify-between gap-3 border-b pb-2"><h2 id="specimen-next" className="text-[15px] font-semibold">接下来到期</h2><span className="text-xs text-muted-foreground">{showAll ? "全部未来日期" : "未来 7 天"}</span></div>
+        {next.length ? <Rows entries={next} today={today} /> : <p className="py-3 text-sm text-muted-foreground">未来 7 天没有物品到期。</p>}
+        {future.length > 0 ? <button type="button" onClick={() => setShowAll(!showAll)} className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-sm text-muted-foreground">{showAll ? "只看未来 7 天" : "查看所有将到期的记录"}<ChevronRight size={16} aria-hidden="true" /></button> : null}
+      </section>
+      {reminders.length ? <Link to="/reminders" className="mt-3 flex min-h-11 items-center gap-2 border-t text-sm text-muted-foreground"><Bell size={16} aria-hidden="true"/><span><strong className="text-foreground">提醒与库存</strong> <small>{reminders.join(" · ")}</small></span></Link> : null}
+      {!items.length ? <Link to="/items/new" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">不用拍照，手动添加</Link> : null}
     </div>
   );
 }
 
-function ExpiryRow({ entry, today }: { entry: ExpiryEntry; today: string }) {
-  const { item, date } = entry;
+function Rows({ entries, today }: { entries: ExpiryEntry[]; today: string }) {
+  return <ul>{entries.map((entry) => <li key={entry.item.id} className="border-b"><Row entry={entry} today={today} /></li>)}</ul>;
+}
+function Row({ entry: { item, date }, today }: { entry: ExpiryEntry; today: string }) {
   const days = daysBetween(today, date);
-  const photo = usePhotoUrl(item.photoId);
-  const Icon = itemIcons[item.kind];
-
+  const img = usePhotoUrl(item.photoId);
+  const Icon = icons[item.kind];
+  const label = days < 0 ? (item.kind === "appliance" ? "已出保" : "已过期") : days === 0 ? (item.kind === "appliance" ? "今天出保" : "今天到期") : days === 1 ? "明天" : days <= 31 ? `${days} 天后` : shortDate(date);
   return (
-    <li>
-      <Link to={`/items/${item.id}`} className="home-item">
-        <span className="home-thumb">{photo ? <img src={photo} alt="" /> : <Icon aria-hidden="true" size={17} strokeWidth={1.55} />}</span>
-        <span className="home-item-summary"><strong>{item.name}</strong><small>{kindShortLabel(item.kind)}</small></span>
-        {days < 0 ? <span className="home-late">逾期 {Math.abs(days)} 天</span> : null}
-        <ChevronRight className="home-chevron" aria-hidden="true" size={16} />
-      </Link>
-    </li>
+    <Link className="flex min-h-[3.8rem] items-center gap-2.5 py-2" to={`/items/${item.id}`}>
+      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-primary">{img ? <img src={img} className="size-full object-cover" alt="" /> : <Icon size={17} aria-hidden="true" />}</span>
+      <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{item.name}</span><span className="block text-xs text-muted-foreground">{kindShortLabel(item.kind)}</span></span>
+      <span className="shrink-0 text-right"><strong className={`block text-sm ${days < 0 ? "text-destructive" : days === 0 ? "specimen-due" : "specimen-soon"}`}>{label}</strong><time dateTime={date} className="block text-xs text-muted-foreground">{days > 31 ? date.slice(0,4) : shortDate(date)}</time></span>
+      <ChevronRight aria-hidden="true" size={14} className="shrink-0 text-muted-foreground"/>
+    </Link>
   );
 }

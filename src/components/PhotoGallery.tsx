@@ -12,9 +12,11 @@ import {
 export function PhotoGallery({
   attachments,
   onRemove,
+  hero = false,
 }: {
   attachments: readonly Attachment[];
   onRemove?: (id: string) => void;
+  hero?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<Attachment | null>(null);
@@ -24,10 +26,11 @@ export function PhotoGallery({
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {attachments.map((attachment) => (
+        {attachments.map((attachment, index) => (
           <PhotoTile
             key={attachment.id}
             attachment={attachment}
+            featured={hero && index === 0}
             onOpen={() => {
               setActive(attachment);
               setOpen(true);
@@ -57,18 +60,20 @@ function PhotoTile({
   attachment,
   onOpen,
   onRemove,
+  featured,
 }: {
   attachment: Attachment;
   onOpen: () => void;
   onRemove?: () => void;
+  featured: boolean;
 }) {
   const url = usePhotoUrl(attachment.id);
   const label = attachment.name || "照片";
   return (
-    <div className="relative size-16">
+    <div className={featured ? "relative h-44 w-full" : "relative size-16"}>
       <button type="button" onClick={onOpen} className="size-full overflow-hidden rounded-xl bg-muted" aria-label={`查看${label}`}>
         {url ? (
-          <img src={url} alt="" className="size-full object-cover" />
+          <img src={url} alt="" className={featured ? "size-full object-contain" : "size-full object-cover"} />
         ) : (
           <span className="flex size-full items-center justify-center px-1 text-center text-[10px] leading-tight text-muted-foreground">不在本机</span>
         )}

@@ -119,6 +119,8 @@ try {
   await until(() => evaluate(`[...document.images].some(i => i.complete && i.naturalWidth > 0 && i.src.startsWith("blob:"))`), "saved photo");
   assert.ok(await text("2027"));
 
+  await evaluate(`document.querySelector('a[href="/items"]').click()`);
+  await until(() => evaluate(`!!document.querySelector('nav a[href="/"]')`), "returned to the collection");
   await evaluate(`document.querySelector('nav a[href="/"]').click(); scenario = "expiry";`);
   await until(home, "back on home");
   await tapHomeCamera();

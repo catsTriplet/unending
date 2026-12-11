@@ -66,6 +66,23 @@ export async function takePhotoForScan(): Promise<{ file: File; uri: string | nu
   }
 }
 
+export async function choosePhotoForScan(): Promise<{ file: File; uri: string | null } | null> {
+  try {
+    const picked = await Camera.chooseFromGallery({
+      allowMultipleSelection: false,
+      limit: 1,
+      quality: 100,
+      correctOrientation: true,
+      editable: "no",
+    });
+    const photo = picked.results[0];
+    return photo ? { file: await fileFromMedia(photo), uri: photo.uri ?? null } : null;
+  } catch (error) {
+    if (isCancel(error)) return null;
+    throw error;
+  }
+}
+
 export function nativePhotoError(error: unknown): string | null {
   const message = error instanceof Error ? error.message : "";
   if (isCancel(error)) return null;

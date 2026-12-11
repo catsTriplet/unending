@@ -82,11 +82,16 @@ export function ReminderPage() {
 
   return (
     <div>
+      <header className="mb-4 flex items-start justify-between gap-3">
+        <div><h1 className="text-2xl font-bold tracking-tight">提醒</h1><p className="mt-1 text-sm text-muted-foreground">到期、服药和普通提醒。</p></div>
+        <Link to="/items/new?kind=reminder" className="inline-flex min-h-11 shrink-0 items-center text-sm font-medium text-primary">新建提醒</Link>
+      </header>
       <button type="button" onClick={openExport} className="mb-6 flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 text-left">
         <span className="text-sm">{prompt === "renew" ? "服药提醒的 14 天快写完了" : prompt === "rewrite" ? "还有提醒没写进日历" : "导出日历文件"}</span>
         <span className="text-sm font-medium text-primary">{prompt === "renew" ? "续写" : "补写"}</span>
       </button>
 
+      <p className="-mt-3 mb-3 text-xs text-muted-foreground">本版通过日历文件导出，不会直接发送系统通知。</p>
       <div className="mb-5 flex gap-4 overflow-x-auto text-sm">
         {FILTERS.map((option) => (
           <button
