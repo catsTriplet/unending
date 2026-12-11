@@ -69,19 +69,22 @@ const homeIcons = { home: House, bell: Bell, grid: Grid2X2, person: UserRound };
 function HomeDock() {
   return (
     <div className="home-dock">
-      <Link to="/items/scan" state={{ openCamera: true }} className="home-camera">
-        <Camera aria-hidden="true" size={21} strokeWidth={1.85} />
-        拍照添加
-      </Link>
       <nav aria-label="主导航" className="home-tabbar">
-        {TABS.map(({ to, end, label, icon }) => {
+        {TABS.flatMap(({ to, end, label, icon }) => {
           const Icon = homeIcons[icon];
-          return (
+          const tab = (
             <NavLink key={to} to={to} end={end}>
               <Icon aria-hidden="true" size={19} strokeWidth={1.7} />
               {label}
             </NavLink>
           );
+          if (to !== "/reminders") return [tab];
+          return [tab, (
+            <Link key="camera" to="/items/scan" state={{ openCamera: true }} className="home-camera">
+              <span><Camera aria-hidden="true" size={20} strokeWidth={1.85} /></span>
+              拍照添加
+            </Link>
+          )];
         })}
       </nav>
     </div>
