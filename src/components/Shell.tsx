@@ -30,6 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="flex justify-end">
               <Link
                 to={action.to}
+                state={action.openCamera ? { openCamera: true } : undefined}
                 className={cn(
                   "sketch-control pointer-events-auto inline-flex h-12 items-center gap-1.5 px-4 text-sm",
                   action.solid
@@ -55,8 +56,8 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-function composeAction(pathname: string): { to: string; label: string; solid: boolean } | null {
-  if (pathname === "/") return { to: "/items/scan", label: "拍照添加", solid: true };
+function composeAction(pathname: string): { to: string; label: string; solid: boolean; openCamera?: boolean } | null {
+  if (pathname === "/") return { to: "/items/scan", label: "拍照添加", solid: true, openCamera: true };
   if (pathname === "/categories") return { to: "/items/new", label: "记一笔", solid: false };
   if (pathname === "/reminders") return { to: "/items/new?kind=reminder", label: "新建", solid: true };
   return null;

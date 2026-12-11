@@ -92,3 +92,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 运行 `npm run android:sync`，再运行 `cd android && ./gradlew assembleScanPreview`。
 试用包 ID 为 `app.unending.weiyang.scanpreview2`，不覆盖正式版或旧扫描试用包。
 后续更新此试用包时须保留同一个调试签名密钥；不要用卸载来绕过签名不匹配。
+
+拍照流程冒烟测试：先运行 `npm run build` 和 `npm run preview`，再用 Node 22+
+运行 `CHROME_BIN=/path/to/chromium node scripts/scan-ui-smoke.mjs`。
+这个测试模拟相机与识别的返回值；原生相机、日期选择器和真实包装仍需真机验证。

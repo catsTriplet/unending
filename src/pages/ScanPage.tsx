@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useNow } from "@/clock";
 import { Button } from "@/components/ui/button";
-import { DateField } from "@/components/DateField";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/toast";
-import { attachmentName, createEmptyItem, generateEvents, kindLabel, validateItem } from "@/domain";
+import { attachmentName, createEmptyItem, generateEvents, kindLabel, isDateString, validateItem } from "@/domain";
 import type { ItemKind } from "@/domain";
 import { isNativeApp } from "@/native/platform";
 import { photoRejectReason } from "@/photos/limits";
@@ -31,21 +30,23 @@ const candidateLabel: Record<DateCandidate["kind"], string> = {
 export function ScanPage() {
   const now = useNow();
   const navigate = useNavigate();
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
   const saving = useRef(false);
   const mounted = useRef(true);
   const scanning = useRef(false);
+  const launchedFromHome = useRef(false);
   const [image, setImage] = useState<{ photo: File; preview: string } | null>(null);
   const photo = image?.photo;
   const preview = image?.preview;
-  const [busy, setBusy] = useState<"scan" | "save" | null>(null);
+  const [busy, setBusy] = useState<"camera" | "scan" | "save" | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [name, setName] = useState("");
   const [kind, setKind] = useState<ScanKind>("food");
   const [date, setDate] = useState<string | null>(null);
-  const [dateEditKey, setDateEditKey] = useState(0);
   const [candidates, setCandidates] = useState<DateCandidate[]>([]);
   const native = isNativeApp();
 
@@ -58,17 +59,17 @@ export function ScanPage() {
     if (preview) return () => URL.revokeObjectURL(preview);
   }, [preview]);
 
-  async function preparePhoto(file: File, uri: string | null) {
+  const preparePhoto = useCallback(async (file: File, uri: string | null) => {
     const reason = photoRejectReason(file);
     if (reason) { setError(reason); return; }
     setImage({ photo: file, preview: URL.createObjectURL(file) });
     setDate(null);
-    setDateEditKey((key) => key + 1);
     setCandidates([]);
     if (!uri) {
-      setNotice(native ? "这张照片无法自动识别，请手动选日期。" : "网页预览不识别照片，请手动选日期。");
+      setNotice(native ? "这张照片无法自动识别，请选日期。" : "网页预览不识别照片，请选日期。");
       return;
     }
+    setBusy("scan");
     try {
       const { recognizePhoto } = await import("@/scan/nativeRecognition");
       const result = scanExpiry(await recognizePhoto(uri));
@@ -76,23 +77,26 @@ export function ScanPage() {
       setCandidates(result.candidates);
       setDate(result.selected);
       setNotice(result.selected ? "识别到有效期，请核对后保存。"
-        : result.candidates.length ? "选一个日期，或直接改下方日期。"
-        : "没读到可用的到期日期，可以直接选日期。");
+        : result.candidates.length ? "请选择正确的日期，或用日期选择器。"
+        : "没读到有效期，照片已保留，请选日期。");
     } catch {
-      if (mounted.current) setNotice("识别没有完成，可以直接选日期。");
+      if (mounted.current) setNotice("识别没有完成，照片已保留，请选日期。");
     }
-  }
+  }, [native]);
 
-  async function takePhoto() {
+  const takePhoto = useCallback(async (returnHomeOnCancel = false) => {
     if (!native) { fileInput.current?.click(); return; }
     if (scanning.current) return;
     scanning.current = true;
-    setBusy("scan");
+    setBusy("camera");
     setError("");
     try {
       const { takePhotoForScan } = await import("@/native/photos");
+      if (!mounted.current) return;
       const capture = await takePhotoForScan();
-      if (capture && mounted.current) await preparePhoto(capture.file, capture.uri);
+      if (!mounted.current) return;
+      if (capture) await preparePhoto(capture.file, capture.uri);
+      else if (returnHomeOnCancel) void navigate(-1);
     } catch (failure) {
       const { nativePhotoError } = await import("@/native/photos");
       if (mounted.current) setError(nativePhotoError(failure) ?? "");
@@ -100,10 +104,20 @@ export function ScanPage() {
       scanning.current = false;
       if (mounted.current) setBusy(null);
     }
-  }
+  }, [native, navigate, preparePhoto]);
+
+  useEffect(() => {
+    // Only a fresh tap from Home opens the camera. Back/forward/reload must
+    // never reopen it, and React StrictMode must not invoke it twice.
+    if (!native || navigationType !== "PUSH" || location.state?.openCamera !== true || launchedFromHome.current) return;
+    launchedFromHome.current = true;
+    void takePhoto(true);
+  }, [location.state, native, navigationType, takePhoto]);
+
+  const dateLabel = kind === "appliance" ? "保修截止日" : "到期日";
 
   async function save() {
-    if (!photo || !date || saving.current) return;
+    if (!photo || !date || scanning.current || saving.current) return;
     const settings = getSettings();
     const timestamp = new Date().toISOString();
     const item = {
@@ -157,7 +171,7 @@ export function ScanPage() {
       />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" className="h-11" disabled={busy !== null} onClick={() => void takePhoto()}>
-          {busy === "scan" ? "正在读日期…" : photo ? (native ? "重拍" : "换一张") : (native ? "打开相机" : "选择照片")}
+          {busy === "camera" ? "正在打开相机…" : busy === "scan" ? "正在读日期…" : photo ? (native ? "重拍" : "换一张") : (native ? "打开相机" : "选择照片")}
         </Button>
         {busy !== "save" ? <Link to="/items/new" className="py-2 text-sm text-primary">手动添加</Link> : null}
       </div>
@@ -165,6 +179,20 @@ export function ScanPage() {
         <section aria-label="确认记录" className="grid gap-4 rounded-xl border border-border bg-card p-4">
           {preview ? <img src={preview} alt="此次拍摄的包装" className="max-h-44 w-full rounded-lg bg-background object-contain" /> : null}
           <p className="text-sm text-muted-foreground" aria-live="polite">{busy === "scan" ? "正在读日期…" : notice}</p>
+          <label className="grid min-w-0 gap-1 text-sm font-medium">
+            {date ? dateLabel : `选择${dateLabel}`}
+            <Input
+              type="date"
+              aria-label={dateLabel}
+              className="h-12 w-full min-w-0 text-base"
+              value={date ?? ""}
+              disabled={busy !== null}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                setDate(isDateString(value) && event.currentTarget.validity.valid ? value : null);
+              }}
+            />
+          </label>
           {candidates.length > 1 || (candidates.length === 1 && candidates[0].kind !== "expiry") ? (
             <div className="grid gap-1.5">
               {candidates.map((candidate) => (
@@ -174,7 +202,7 @@ export function ScanPage() {
                   disabled={busy !== null}
                   aria-pressed={candidate.date === date}
                   className="rounded-md border border-border px-3 py-2 text-left text-sm aria-pressed:border-primary"
-                  onClick={() => { setDate(candidate.date); setDateEditKey((key) => key + 1); }}
+                  onClick={() => setDate(candidate.date)}
                 >
                   {candidate.date} · {candidateLabel[candidate.kind]}
                   <span className="block break-words text-xs text-muted-foreground">{candidate.source}</span>
@@ -195,8 +223,6 @@ export function ScanPage() {
                 {SCAN_KINDS.map((entry) => <option key={entry} value={entry}>{kindLabel(entry)}</option>)}
               </select>
             </label>
-            <div className="text-sm">{kind === "appliance" ? "保修截止日" : "到期日"}</div>
-            <DateField key={dateEditKey} label={kind === "appliance" ? "保修截止日" : "到期日"} value={date} onChange={setDate} />
           </fieldset>
           <Button type="button" className="h-11" disabled={!date || busy !== null} onClick={() => void save()}>
             {busy === "save" ? "正在保存…" : "保存"}

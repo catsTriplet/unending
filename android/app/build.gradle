@@ -38,6 +38,12 @@ android {
     }
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("scanPreview")) { variant ->
+        variant.outputs.each { output -> output.versionCode.set(2) }
+    }
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
