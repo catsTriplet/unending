@@ -1,3 +1,4 @@
+import { SpecimenHeading, specimenChoice, specimenTextAction } from "@/components/SpecimenPage";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ChevronRight, Package, Search } from "lucide-react";
@@ -6,7 +7,6 @@ import type { ItemKind, StatusFilter } from "@/domain";
 import { useNow } from "@/clock";
 import { useDb } from "@/state/hooks";
 import { PhotoThumb } from "@/components/PhotoThumb";
-import { cn } from "@/lib/utils";
 
 const STATUSES: { id: StatusFilter; label: string }[] = [
   { id: "all", label: "所有日期" }, { id: "overdue", label: "已过期" }, { id: "upcoming", label: "即将到期" },
@@ -36,12 +36,9 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
   const folders: Folder[] = ["all", ...KINDS, "archive"];
   return (
     <div>
-      <header className="flex min-h-11 items-center justify-between gap-3">
-        {mappedKind ? <Link to="/items" className="min-h-11 content-center text-sm font-medium text-primary">返回标本册</Link> : <span className="text-sm text-muted-foreground">未央</span>}
-        <Link to="/items/new" className="min-h-11 content-center text-sm font-semibold text-primary">手动添加</Link>
-      </header>
-      <h1 className="text-2xl font-bold tracking-tight">{mappedKind ? kindLabel(mappedKind) : "标本册"}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">所有物品都收在这里。</p>
+      <SpecimenHeading title={mappedKind ? kindLabel(mappedKind) : "标本册"} context="标本册"
+        back={mappedKind ? { to: "/items", label: "返回标本册" } : undefined}
+        action={<Link to="/items/new" className={specimenTextAction}>手动添加</Link>} />
       <label className="relative mt-4 block">
         <span className="sr-only">搜索记录</span>
         <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -50,7 +47,7 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
       {!mappedKind ? (
         <div className="mt-2 flex gap-1 overflow-x-auto" aria-label="记录分类">
           {folders.map((value) => <button key={value} type="button" aria-pressed={inFolder === value} onClick={() => setFolder(value)}
-            className={cn("min-h-11 shrink-0 rounded-md px-2.5 text-sm text-muted-foreground", inFolder === value && "bg-accent font-semibold text-primary")}>
+            className={specimenChoice}>
             {value === "all" ? "全部" : value === "archive" ? "已归档" : kindShortLabel(value)}
           </button>)}
         </div>

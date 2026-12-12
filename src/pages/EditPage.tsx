@@ -1,3 +1,4 @@
+import { SpecimenHeading } from "@/components/SpecimenPage";
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -77,14 +78,13 @@ export function EditPage() {
   if (!draft) {
     return (
       <div className="grid gap-3">
-        <button type="button" onClick={() => navigate(-1)} className="inline-flex h-11 w-fit items-center text-sm text-muted-foreground">返回</button>
-        <p className="text-sm leading-relaxed text-muted-foreground">先选种类。日期都可以之后再改。</p>
-        <div className="mt-4">
+        <SpecimenHeading title="手动添加" context="新增标本" back={{ onClick: () => navigate(-1) }} description="先选种类，日期之后也能再改。" />
+        <div>
         {KINDS.map((option) => (
           <button
             key={option.kind}
             type="button"
-            className="mb-2.5 flex w-full items-baseline justify-between gap-4 rounded-xl border border-border bg-card px-4 py-4 text-left"
+            className="flex w-full items-baseline justify-between gap-4 border-b py-3 text-left"
             onClick={() => {
               const settings = getSettings();
               const item = createEmptyItem(option.kind, crypto.randomUUID(), new Date().toISOString());
@@ -162,14 +162,9 @@ export function EditPage() {
 
   return (
     <div className="grid gap-4">
-      <div>
-        <Link
-          to={id ? `/items/${id}` : draft.kind === "reminder" ? "/reminders" : "/categories"}
-          className="inline-flex h-11 items-center text-sm text-muted-foreground"
-        >
-          返回
-        </Link>
-      </div>
+      <SpecimenHeading title={id ? "编辑记录" : draft.kind === "reminder" ? "新建提醒" : "新建记录"}
+        context={draft.kind === "reminder" ? "提醒" : "标本册"}
+        back={{ to: id ? `/items/${id}` : draft.kind === "reminder" ? "/reminders" : "/items" }} />
       <ItemForm
         key={draft.id}
         draft={draft}

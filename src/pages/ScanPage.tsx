@@ -1,3 +1,4 @@
+import { SpecimenHeading } from "@/components/SpecimenPage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { useNow } from "@/clock";
@@ -154,12 +155,9 @@ export function ScanPage() {
   }
 
   return (
-    <div className="mx-auto grid max-w-sm gap-4 pt-3">
-      <header>
-        <Link to="/" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">返回首页</Link>
-        <h1 className="text-2xl font-bold tracking-tight">{photo ? "核对日期" : "拍照添加"}</h1>
-        {!photo ? <p className="mt-1 text-sm text-muted-foreground">把包装上的日期拍清楚。照片只留在这台设备上。</p> : null}
-      </header>
+    <div className="grid gap-3">
+      <SpecimenHeading title={photo ? "核对日期" : "拍照添加"} context="新增标本" back={{ to: "/", label: "返回首页" }}
+        description={!photo ? "拍下包装上的日期，照片只留本机。" : undefined} />
       <input
         ref={fileInput}
         type="file"
@@ -179,7 +177,7 @@ export function ScanPage() {
         {busy !== "save" && !photo ? <Link to="/items/new" className="py-2 text-sm text-primary">手动添加</Link> : null}
       </div>
       {photo ? (
-        <section aria-label="确认记录" className="grid gap-3 border-t pt-3">
+        <section aria-label="确认记录" className="grid gap-3">
           {preview ? <img src={preview} alt="此次拍摄的包装" className="h-40 w-full rounded-lg bg-muted object-contain" /> : null}
           <p className="rounded-md border-l-2 border-primary/65 bg-muted px-3 py-2 text-sm text-muted-foreground" aria-live="polite">{busy === "scan" ? "正在读日期…" : notice}</p>
           <label className="grid min-w-0 gap-1 text-sm font-medium">
@@ -204,7 +202,7 @@ export function ScanPage() {
                   type="button"
                   disabled={busy !== null}
                   aria-pressed={candidate.date === date}
-                  className="rounded-md border border-border px-3 py-2 text-left text-sm aria-pressed:border-primary"
+                  className="min-h-11 rounded-lg border border-border bg-card px-3 py-2 text-left text-sm aria-pressed:border-primary aria-pressed:bg-accent"
                   onClick={() => setDate(candidate.date)}
                 >
                   {candidate.date} · {candidateLabel[candidate.kind]}

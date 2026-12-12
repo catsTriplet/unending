@@ -1,3 +1,4 @@
+import { SpecimenSection } from "@/components/SpecimenPage";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import {
@@ -407,11 +408,7 @@ function DateInput({
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-card p-4">
-      <h2 className="font-semibold">{title}</h2>
-      {hint ? <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{hint}</p> : null}
-      <div className="mt-3 grid gap-3">{children}</div>
-    </section>
+    <SpecimenSection title={title} hint={hint}>{children}</SpecimenSection>
   );
 }
 

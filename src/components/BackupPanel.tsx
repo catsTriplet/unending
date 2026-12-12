@@ -1,5 +1,5 @@
+import { SpecimenHeading } from "@/components/SpecimenPage";
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { ArrowDownToLine, Upload } from "lucide-react";
 import { buildBackup, parseBackup } from "@/backup/format";
 import type { RestoredBackup } from "@/backup/format";
@@ -107,8 +107,7 @@ export function BackupPanel() {
 
   return (
     <div>
-      <Link to="/me" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">返回我的</Link>
-      <h1 className="text-2xl font-bold tracking-tight">备份与恢复</h1>
+      <SpecimenHeading title="备份与恢复" context="我的" back={{ to: "/me", label: "返回我的" }} />
       <p className="mt-2 text-sm text-muted-foreground">备份包含记录和设置，<strong className="font-semibold text-foreground">不含照片原件。</strong></p>
       <div className="mt-5 grid gap-2.5">
         <Button type="button" className="min-h-12 justify-start gap-2 px-3.5 text-[15px]" disabled={busy !== null} onClick={() => void exportBackup()}>

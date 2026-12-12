@@ -1,3 +1,4 @@
+import { SpecimenHeading } from "@/components/SpecimenPage";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -23,7 +24,7 @@ export function MinePage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">我的</h1>
+      <SpecimenHeading title="我的" context="设置" />
       <Link to="/items" className="mt-4 flex min-h-[4.75rem] items-center gap-3 rounded-xl border bg-card px-3.5 py-2">
         <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted text-primary"><Smartphone aria-hidden="true" size={19}/></span>
         <span className="min-w-0 flex-1"><span className="block font-semibold">本机记录</span><span className="block text-sm text-muted-foreground">只保存在这台设备</span></span>
@@ -99,8 +100,7 @@ export function AboutNotePage() {
 function NotePage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <Link to="/me" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">返回我的</Link>
-      <h1 className="mb-4 text-2xl font-bold tracking-tight">{title}</h1>
+      <SpecimenHeading title={title} context="我的" back={{ to: "/me", label: "返回我的" }} className="mb-4" />
       <div className="grid gap-4 text-sm leading-relaxed text-muted-foreground">{children}</div>
     </div>
   );

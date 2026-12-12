@@ -1,3 +1,4 @@
+import { SpecimenHeading, specimenTextAction } from "@/components/SpecimenPage";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -78,11 +79,8 @@ export function DetailPage() {
 
   return (
     <div className="grid gap-4">
-      <div className="flex items-center justify-between">
-        <Link to="/items" className="inline-flex min-h-11 items-center text-sm text-muted-foreground">返回</Link>
-        <Link to={`/items/${item.id}/edit`} className="inline-flex min-h-11 items-center text-sm font-medium text-primary">编辑</Link>
-      </div>
-      <h1 className="text-2xl font-bold tracking-tight leading-snug">{item.name}</h1>
+      <SpecimenHeading title={item.name} context="标本详情" back={{ to: "/items" }}
+        action={<Link to={`/items/${item.id}/edit`} className={specimenTextAction}>编辑</Link>} />
       <PhotoGallery attachments={item.attachments} hero />
       <div className="flex items-center justify-between gap-3">
         <KindBadge kind={item.kind} />
@@ -126,7 +124,7 @@ export function DetailPage() {
       </dl>
 
       {item.kind === "medicine" && !item.closedAt ? (
-        <section className="grid gap-3 rounded-xl border border-border bg-card px-4 py-4">
+        <section className="grid gap-3 border-y py-4">
           <h2 className="font-semibold">库存和今天</h2>
           <Fact label="填写的到期日" value={showDate(item.typedExpiryDate)} />
           <Fact label="开封日" value={showDate(item.openedDate)} />
@@ -282,7 +280,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-4">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right">{value}</dd>
+      <dd className="min-w-0 break-words text-right">{value}</dd>
     </div>
   );
 }
