@@ -19,8 +19,8 @@ function load(): AppSettings {
 }
 
 function emit(next: AppSettings) {
-  settings = next;
   localStorage.setItem(KEY, JSON.stringify(next));
+  settings = next;
   listeners.forEach((listener) => listener());
 }
 

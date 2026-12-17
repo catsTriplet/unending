@@ -1,12 +1,11 @@
 import { useRef, useState } from "react";
-import { buildBackup, parseBackup } from "@/backup/format";
-import type { RestoredBackup } from "@/backup/format";
+import { buildBackup } from "@/backup/format";
+import { includePhotos, prepareBackup, restoreBackup, type PendingBackup } from "@/backup/portable";
 import { downloadJson, readJsonFile } from "@/backup/download";
 import { isNativeApp } from "@/native/platform";
 import { useNow } from "@/clock";
 import { useDb, useSettings } from "@/state/hooks";
 import { restoreSnapshot } from "@/storage/db";
-import { saveSettings } from "@/storage/settings";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,11 +23,15 @@ export function BackupPanel() {
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [pending, setPending] = useState<RestoredBackup | null>(null);
+  const [busy, setBusy] = useState("");
+  const [withPhotos, setWithPhotos] = useState(false);
+  const count = db.items.reduce((sum, item) => sum + item.attachments.length, 0);
+  const [pending, setPending] = useState<PendingBackup | null>(null);
   const [fileName, setFileName] = useState("");
 
   async function exportBackup() {
+    setBusy("正在导出…");
+    setError(null);
     try {
       const file = buildBackup({
         items: db.items,
@@ -37,32 +40,33 @@ export function BackupPanel() {
         settings,
         exportedAt: new Date().toISOString(),
       });
-      const delivery = await downloadJson(`未央备份-${today}.json`, file);
+      const portable = withPhotos && count > 0;
+      const delivery = await downloadJson(
+        `未央备份-${today}${portable ? "-photos" : ""}.json`,
+        portable ? await includePhotos(file) : file,
+      );
       setError(null);
       if (delivery === "cancelled") return;
       toast(delivery === "shared" ? "已交出备份文件" : "已下载备份");
-    } catch {
-      setError("备份没有下载");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "备份没有下载");
+    } finally {
+      setBusy("");
     }
   }
 
   async function onFile(file: File | undefined) {
     if (!file) return;
-    setBusy(true);
+    setBusy("正在校验…");
     setError(null);
     try {
       const raw = await readJsonFile(file);
-      const parsed = parseBackup(raw);
-      if (!parsed.ok) {
-        setError(parsed.message);
-        return;
-      }
+      setPending(await prepareBackup(raw));
       setFileName(file.name);
-      setPending(parsed.backup);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "无法读取这份备份");
     } finally {
-      setBusy(false);
+      setBusy("");
       if (inputRef.current) inputRef.current.value = "";
     }
   }
@@ -72,6 +76,20 @@ export function BackupPanel() {
     setFileName("");
   }
 
+  async function confirmRestore() {
+    if (!pending || busy) return;
+    setBusy("正在恢复…");
+    try {
+      await restoreBackup(pending, () => restoreSnapshot(pending, pending.settings));
+      toast("已用备份替换本机记录");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "备份恢复失败");
+    } finally {
+      setBusy("");
+      closePending();
+    }
+  }
+
   const reminders = pending?.items.filter((item) => item.kind === "reminder").length ?? 0;
   const doses = pending?.items.reduce((count, item) => count + item.checkIns.length, 0) ?? 0;
 
@@ -79,15 +97,23 @@ export function BackupPanel() {
     <section className="rounded-xl border border-border bg-card px-4 py-4">
       <h2 className="text-xs text-muted-foreground">备份</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        导出一份 JSON 到这台设备。里面有条目、提醒、服药记录、库存和设置，以及每张照片属于哪条记录。照片文件仍留在本机，不会上传。
-        {isNativeApp() ? "在手机上会打开系统分享，选择文件或云盘即可保存。" : ""}
+        记录、提醒和设置会保存到 JSON 文件。聊天和密钥不导出。
       </p>
+      {count > 0 && <label className="mt-3 flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" checked={withPhotos} disabled={!!busy}
+          onChange={event => setWithPhotos(event.target.checked)} />
+        包含照片（{count} 张）
+      </label>}
+      {count > 0 && <p className="text-xs text-muted-foreground">
+        {withPhotos ? "含应用内保存的照片，文件未加密，最大 24 MB。" : "仅保存照片索引，换机请勾选「包含照片」。"}
+      </p>}
       <div className="mt-3 grid gap-2">
-        <Button type="button" variant="outline" className="h-11" onClick={() => void exportBackup()}>导出备份</Button>
-        <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => inputRef.current?.click()}>
-          {busy ? "正在读取…" : "从备份导入"}
+        <Button type="button" variant="outline" className="h-11" disabled={!!busy} onClick={() => void exportBackup()}>导出备份</Button>
+        <Button type="button" variant="outline" className="h-11" disabled={!!busy} onClick={() => inputRef.current?.click()}>
+          从备份导入
         </Button>
       </div>
+      {busy && <p role="status" className="mt-2 text-sm">{busy}</p>}
       <input
         ref={inputRef}
         type="file"
@@ -98,7 +124,7 @@ export function BackupPanel() {
       />
       {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
 
-      <Dialog open={pending != null} onOpenChange={(open) => { if (!open) closePending(); }}>
+      <Dialog open={pending != null} onOpenChange={(open) => { if (!open && !busy) closePending(); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>用这份备份替换本机记录？</DialogTitle>
@@ -107,7 +133,7 @@ export function BackupPanel() {
                 ? `会换掉现在的 ${db.items.length} 条记录。`
                 : "这台设备上还没有记录。"}
               {pending
-                ? `备份里有 ${pending.items.length} 条（其中 ${reminders} 条提醒）、${doses} 条服药记录、${pending.attachmentCount} 张照片的归属。设置，以及哪些提醒已经导出过，也会按备份换掉。已经写进系统日历的事件不会改。照片文件如果还在这台设备上，会按归属重新对上。`
+                ? `备份里有 ${pending.items.length} 条（其中 ${reminders} 条提醒）、${doses} 条服药记录。${pending.photos.size ? `含 ${pending.photos.size} 张照片。` : pending.attachmentCount ? "仅有照片索引，无法恢复丢失的图片。" : ""}设置和导出记录也会替换，系统日历不变。`
                 : ""}
             </DialogDescription>
           </DialogHeader>
@@ -116,21 +142,12 @@ export function BackupPanel() {
             <Button
               variant="destructive"
               className="h-11"
-              onClick={() => {
-                if (!pending) return;
-                restoreSnapshot({
-                  items: pending.items,
-                  exports: pending.exports,
-                  rewriteIds: pending.rewriteIds,
-                });
-                saveSettings(pending.settings);
-                closePending();
-                toast("已用备份替换本机记录");
-              }}
+              disabled={!!busy}
+              onClick={() => void confirmRestore()}
             >
-              替换本机数据
+              {busy || "替换本机数据"}
             </Button>
-            <Button variant="outline" className="h-11" onClick={closePending}>留下</Button>
+            <Button variant="outline" className="h-11" disabled={!!busy} onClick={closePending}>取消</Button>
           </div>
         </DialogContent>
       </Dialog>

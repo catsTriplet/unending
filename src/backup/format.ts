@@ -90,7 +90,7 @@ export function parseBackup(raw: unknown): ParseBackupResult {
     const normalized = normalizeItem(attachMeta(item, meta));
     return normalized ? [normalized] : [];
   });
-  if (value.items.length > 0 && items.length === 0) {
+  if (items.length !== value.items.length || new Set(items.map(item => item.id)).size !== items.length) {
     return { ok: false, message: "这份备份里的记录无法读取" };
   }
   const exports = Array.isArray(value.exports)

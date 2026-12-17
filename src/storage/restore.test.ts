@@ -80,3 +80,26 @@ describe("local restore", () => {
     expect(JSON.parse(memory.get("weiyang:items") ?? "[]")[0].name).toBe("电扇");
   });
 });
+
+it("rolls back all record keys when restoring preferences exceeds the quota", async () => {
+  memory.set("weiyang:items", "[]");
+  const db = await import("./db");
+  const settings = await import("./settings");
+  const initial = db.getSnapshot();
+  const prefs = settings.getSettings();
+  const before = new Map(memory);
+  const write = vi.spyOn(localStorageMock, "setItem").mockImplementation((key, value) => {
+    if (key === "weiyang:settings") throw new Error("quota");
+    memory.set(key, value);
+  });
+  try {
+    const item = createEmptyItem("food", "new", "2026-12-17T00:00:00Z");
+    expect(() => db.restoreSnapshot({ items: [item], exports: [], rewriteIds: ["new"] },
+      { ...prefs, lowStockThreshold: 8 })).toThrow("quota");
+    expect(memory).toEqual(before);
+    expect(db.getSnapshot()).toBe(initial);
+    expect(settings.getSettings()).toBe(prefs);
+  } finally {
+    write.mockRestore();
+  }
+});

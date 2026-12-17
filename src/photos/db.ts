@@ -54,3 +54,24 @@ export const browserPhotoStore: PhotoStore = {
   deletePhoto,
   deleteAllPhotos,
 };
+
+// Import all missing files in one transaction. add() rejects ID collisions.
+export async function addPhotos(photos: ReadonlyMap<string, Blob>) {
+  const db = await openDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(new Error("照片写入失败，请检查设备剩余空间"));
+      const store = tx.objectStore(STORE);
+      try {
+        for (const [id, blob] of photos) store.add(blob, id);
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
+    });
+  } finally {
+    db.close();
+  }
+}

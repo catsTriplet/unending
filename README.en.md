@@ -32,7 +32,7 @@ For Android, configure JDK 21 or a compatible version, SDK 37 and Build Tools 36
 
 ## Data and AI
 
-JSON backups contain records, settings and photo metadata. **Photo files, chat history and API keys are excluded.** Keep the original images separately. Clearing app data or uninstalling may erase local records and conversations.
+JSON backups contain records, settings and photo metadata. Select 包含照片 to include compressed photos in an unencrypted backup (24 MB limit). The importer verifies the checksum before asking to replace your records. Preview 1 only supports metadata-only backups. **Chat history and API keys are excluded.** Keep the original images separately. Clearing app data or uninstalling may erase local records and conversations.
 
 Under 我的 → AI 设置, supply an OpenAI-compatible HTTPS endpoint, model ID and your own key. An image-capable model is required for optional AI recognition. Sending a message shares recent conversation context with the configured service. AI image recognition sends the selected image or crop. Provider charges may apply. Android protects credentials with Keystore, iOS uses Keychain, and the Web app keeps keys in memory only. Web requests require provider CORS support.
 

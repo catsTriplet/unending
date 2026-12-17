@@ -8,6 +8,7 @@ import {
 } from "@/domain";
 import type { CheckInResult, ExportKey, Item, UndoResult } from "@/domain";
 import { normalizeExportKey, normalizeIdList, normalizeItem } from "./model";
+import { saveSettings, type AppSettings } from "./settings";
 
 const ITEMS_KEY = "weiyang:items";
 const EXPORTS_KEY = "weiyang:exports";
@@ -22,11 +23,29 @@ export interface Snapshot {
 const listeners = new Set<() => void>();
 let snapshot: Snapshot = load();
 
-function emit(next: Snapshot) {
+function emit(next: Snapshot, preferences?: AppSettings) {
+  const changes = [
+    [ITEMS_KEY, JSON.stringify(next.items)],
+    [EXPORTS_KEY, JSON.stringify(next.exports)],
+    [REWRITE_KEY, JSON.stringify(next.rewriteIds)],
+  ];
+  const undo: [string, string | null][] = [];
+  try {
+    for (const [key, value] of changes) {
+      const previous = localStorage.getItem(key);
+      if (previous === value) continue;
+      localStorage.setItem(key, value);
+      undo.push([key, previous]);
+    }
+    if (preferences) saveSettings(preferences);
+  } catch (error) {
+    for (const [key, previous] of undo.reverse()) {
+      if (previous === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, previous);
+    }
+    throw error;
+  }
   snapshot = next;
-  localStorage.setItem(ITEMS_KEY, JSON.stringify(next.items));
-  localStorage.setItem(EXPORTS_KEY, JSON.stringify(next.exports));
-  localStorage.setItem(REWRITE_KEY, JSON.stringify(next.rewriteIds));
   listeners.forEach((listener) => listener());
 }
 
@@ -134,8 +153,8 @@ export function clearRecords() {
   emit({ items: [], exports: [], rewriteIds: [] });
 }
 
-export function restoreSnapshot(next: Snapshot) {
-  emit(snapshotFromRaw(next.items, next.exports, next.rewriteIds));
+export function restoreSnapshot(next: Snapshot, preferences?: AppSettings) {
+  emit(snapshotFromRaw(next.items, next.exports, next.rewriteIds), preferences);
 }
 
 export function performUndo(id: string, slot: string, today: string, nowIso: string): UndoResult | { ok: false; reason: "missing" } {
