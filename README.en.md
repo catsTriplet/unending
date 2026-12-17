@@ -23,7 +23,7 @@ The Android preview uses the ID `app.unending.weiyang.scan` and a debug signing 
 
 Records and photos stay on the device. Under **我的 → 备份与恢复**, export records and settings as JSON. Backups include photo references only. Keep original images separately. Restoring replaces existing records.
 
-The [ai branch](https://github.com/catsTriplet/unending/tree/ai) maintains the separate edition with custom model support, chat and the iOS project.
+The [scan branch](https://github.com/catsTriplet/unending/tree/scan) is where we develop and test changes to the offline scanner before merging them into `main`. The [ai branch](https://github.com/catsTriplet/unending/tree/ai) maintains the separate edition with custom model support, chat and the iOS project.
 
 ## Build
 

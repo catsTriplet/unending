@@ -21,7 +21,8 @@ npm run build
 
 - 日期与库存逻辑在 `src/domain`。改动时覆盖月末、闰年、跨天或重复打卡等相关边界。
 - 扫描规则在 `src/scan`，原生识别桥接在 `android/app/src/main/java`。请使用虚构标签覆盖明确到期日、仅生产日期和模糊日期场景。
-- 默认向 `main` 提交扫描版改动。自定义模型、聊天和 iOS 工程的改动请提交到 `ai`。
+- 扫描版改动请向 `scan` 提交 Pull Request，验证后合入 `main`。自定义模型、聊天和 iOS 工程的改动请提交到 `ai`。
+- Target `scan` for scanner fixes and features. Use `ai` for custom models, chat and iOS changes.
 - Keep each PR focused. Include regression tests, anonymized screenshots for UI changes and the platforms you tested.
 
 ## 扫描流程测试 · Scan smoke test
