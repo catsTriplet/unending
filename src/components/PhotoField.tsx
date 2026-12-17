@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { MAX_ATTACHMENTS, attachmentName } from "@/domain";
 import type { Attachment } from "@/domain";
 import { compressImage } from "@/photos/compress";
-import { deletePhoto, savePhoto } from "@/photos/db";
+import { savePhoto } from "@/photos/db";
 import { isNativeApp } from "@/native/platform";
 import { Button } from "@/components/ui/button";
 import { PhotoGallery } from "./PhotoGallery";
@@ -80,7 +80,6 @@ export function PhotoField({
         <PhotoGallery
           attachments={attachments}
           onRemove={(id) => {
-            void deletePhoto(id).catch(() => undefined);
             onChange(attachments.filter((attachment) => attachment.id !== id));
           }}
         />
@@ -96,6 +95,9 @@ export function PhotoField({
         className="pointer-events-none absolute h-px w-px opacity-0"
         onChange={(event) => void onFiles([...(event.target.files ?? [])])}
       />
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        照片只保存在这台设备上，可以是收据、说明书或包装。不会识别照片，也不会改到期日。最多 {MAX_ATTACHMENTS} 张。
+      </p>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </div>
   );

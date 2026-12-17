@@ -1,62 +1,45 @@
-# 未央 · Weiyang
+# 未央 · 日常标本册
 
-[English](README.en.md) · [Android 预览版](https://github.com/catsTriplet/unending/releases/tag/v1.0.0-preview.1) · [更新与计划](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
+[English](README.en.md) · [下载 Android 扫描版](https://github.com/catsTriplet/unending/releases/tag/v1.0.0-preview.2) · [更新记录](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
 
-开封的牛奶还能放几天？今天早上的药吃过了吗？未央把到期日、服药计划和普通待办放在同一页。无需注册，手动记录和本机日期识别都不需要 AI 密钥。
+拍下包装上的日期，把今天要处理的物品和接下来一周到期的物品放在一起。未央支持食品、化妆品、药品、家电保修和普通提醒。无需注册或配置密钥，Android 在本机识别日期。
 
-| 今日待办 | 提醒 | 药箱 |
+| 今天 | 标本册 | 提醒 |
 | :---: | :---: | :---: |
-| ![今日待办和物品分类](docs/screenshots/home.png) | ![服药、到期和普通提醒](docs/screenshots/reminders.png) | ![服药打卡和库存](docs/screenshots/medicine.png) |
+| ![今天到期与未来七天](docs/screenshots/home.png) | ![分类、搜索与日期筛选](docs/screenshots/collection.png) | ![服药打卡和日历导出](docs/screenshots/reminders.png) |
 
-以上为移动尺寸的 Web 界面，使用虚构数据。当前界面为简体中文。
+截图使用虚构记录，展示简体中文移动端界面。
 
-## 试一试
+## 第一次使用
 
-1. 从首页点 **＋**，选择食品，拍摄包装或从相册选图。日期较小时，可先框选标签。Android 使用 ML Kit，iPhone 使用 Vision 在本机识别。
-2. 对照包装确认日期，识别不清就手填或用日历选择。录入开封日期和开封后天数后，可同时参考包装期限。请自行核对，识别结果可能出错。
-3. 添加药品后底部会出现 **药箱**。按星期、时段和起止日期设置计划，打卡会扣减库存，当天可撤销。普通提醒可选今天、明天或自定义日期。
+1. 在 Android 8 或更新系统上安装预览 APK，打开 **未央扫描**，点底部 **拍照添加**。尽量让日期和「有效期至」等文字一起入镜，也可以从相册选图。
+2. **核对日期**。只有唯一、明确的到期日才会预填。遇到生产日期、多组日期或反光，先核对包装再手动选日期。确认名称和分类后保存。
+3. 在 **标本册** 搜索名称或备注，按分类、临期状态、库存筛选。药品可以记库存、每日服用时间和打卡。
+4. 需要系统提醒时，在 **提醒** 导出 ICS，用支持导入的日历打开，并核对日历通知设置。扫描版本身不直接发送系统通知。修改记录不会同步更改已导入的事件，请及时清理旧事件。重要用药请另设提醒。
 
-| 平台 | 运行与提醒 |
-| --- | --- |
-| Android 8+ | 下载预览 APK，包名为 `app.unending.weiyang.preview`，与开发包数据隔离。使用调试证书签名，关闭调试，仅供试用。 |
-| iOS 16+ | 从源码用 Xcode 运行。服药通知最多预排 28 天，额度不足时优先近期时段，重新打开会刷新。 |
-| Web | 本地运行，可导出 ICS 后手动导入日历。修改记录不会删除已导入的事件。 |
+## 版本与数据
 
-移动端的食品到期、普通提醒和服药计划使用本机通知，请允许通知权限。其他类型可导出日历。系统省电或权限限制可能导致延迟，请勿将本应用作为唯一的用药保障。
+- 主分支 `main` 提供 Android 扫描版和 Web 预览。网页可选图和手填日期，离线文字识别使用 Android 内置的 ML Kit 中文模型。
+- 公开预览包的应用 ID 是 `app.unending.weiyang.scan`，使用调试证书签名并关闭调试。可与旧版和「未央扫描试用 2」并存，数据彼此独立。**请保留旧应用，核对数据前不要卸载。**
+- 记录和照片存放在当前设备。在 **我的 → 备份与恢复** 导出 JSON，可迁移记录和设置。备份只有照片索引，不含图片文件，请另存原图。恢复会替换当前记录，操作前先导出一份备份。
+- 需要自定义模型、聊天或 iOS 工程，可查看独立的 [ai 分支](https://github.com/catsTriplet/unending/tree/ai)。
 
-## 数据与可选 AI
+## 本地运行
 
-- 记录保存在当前设备。通过 **我的 → 备份** 导出物品、设置与照片索引。JSON 不含照片文件，请另存原图。备份可能包含私人信息，请妥善保管。聊天历史保存在本机 IndexedDB，聊天与密钥不随物品备份导出。卸载或清除数据前请先备份。
-- **我的 → AI 设置** 接受兼容 OpenAI Chat Completions 的 HTTPS 地址（如 `https://api.example.com/v1`）、模型 ID 和自己的 API Key。图片识别需支持图片输入的模型，可单独填写模型 ID。
-- 发送聊天时，近期对话会发给所选服务。选择 AI 识别时，所选图片或裁剪区域会发给该服务，可能产生费用。请核对服务地址和图片内容。
-- Android 使用 Keystore 保护密钥，iOS 使用 Keychain。浏览器仅在内存保留密钥，刷新后需重填，服务端需允许跨域请求。
-
-## 从源码运行
-
-安装 Node.js 24，在项目根目录执行以下命令，然后打开 [本地页面](http://127.0.0.1:4317)。
+使用 Node.js 24，在仓库根目录执行以下命令后打开 [本地页面](http://127.0.0.1:4317)。
 
 ```sh
 npm ci
 npm run dev -- --host 127.0.0.1
 ```
 
-**Android** 使用 JDK 21 或兼容版本、Android SDK 37 和 Build Tools 36。设置 `ANDROID_HOME` 或在 `android/local.properties` 指定 `sdk.dir`。
+构建 Android 扫描版需要兼容的 JDK（本地验证使用 JDK 22）、Android SDK 37 和 Build Tools 36。设置 `ANDROID_HOME` 或在 `android/local.properties` 指定 `sdk.dir`。
 
 ```sh
-npm run android:debug
-# 输出 android/app/build/outputs/apk/debug/app-debug.apk
-# 单独构建预览版
 npm run android:sync
-./android/gradlew -p android :app:assemblePreview
+./android/gradlew -p android :app:assembleScanPreview
 ```
 
-**iOS** 使用 macOS、Xcode 和 iOS 模拟器运行时。运行以下命令后选择 App scheme 和 iPhone 模拟器。真机需选择自己的签名团队并开启开发者模式。
-
-```sh
-npm run ios:sync
-npm run ios:open
-```
-
-修改 Web 代码后请重新执行对应平台的 sync。更多测试步骤见[贡献指南](CONTRIBUTING.md)。
+输出为 `android/app/build/outputs/apk/scanPreview/app-scanPreview.apk`。修改 Web 代码后需重新同步。自行构建的 APK 与公开包签名可能不同，不能保证直接覆盖安装。
 
 项目代码采用 [MIT](LICENSE)。霞鹜文楷子集遵循 [SIL OFL 1.1](public/fonts/OFL.txt)，其他第三方组件沿用各自许可证。

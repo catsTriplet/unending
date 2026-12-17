@@ -1,50 +1,71 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Bell, ChevronRight, Droplets, Milk, Package, Pill } from "lucide-react";
 import { Link } from "react-router-dom";
-import { homeGroups } from "@/domain";
+import { calendarPrompt, daysBetween, homeGroups, kindShortLabel } from "@/domain";
 import { useNow } from "@/clock";
-import { useDb, useSettings } from "@/state/hooks";
-import { SketchIcon } from "@/components/Sketch";
-import { TodayTasks } from "@/components/TodayTasks";
-import { summarizeCategory } from "./categorySummary";
+import { useDb, usePhotoUrl } from "@/state/hooks";
+import { expiryCalendar, reminderHints } from "./homeDashboard";
+import type { ExpiryEntry } from "./homeDashboard";
+
+const icons = { food: Milk, cosmetic: Droplets, medicine: Pill, appliance: Package, reminder: Bell };
+const weekday = new Intl.DateTimeFormat("zh-CN", { weekday: "short", timeZone: "UTC" });
+const shortDate = (date: string) => `${Number(date.slice(5,7))}月${Number(date.slice(8,10))}日`;
 
 export function HomePage() {
-  const { items } = useDb();
-  const { visibleCategories } = useSettings();
-  const { today } = useNow();
-  const [all, setAll] = useState(false);
-  const groups = homeGroups(items, today);
-  const upcoming = groups.upcoming.filter(card => card.daysUntilExpiry !== 0 && card.item.kind !== "reminder");
-  const [year, month, day] = today.split("-").map(Number);
-  const weekday = "日一二三四五六"[new Date(year, month - 1, day).getDay()];
-
-  return <div>
-    <h1 className="mb-3 text-base text-muted-foreground">{month}月{day}日 · 周{weekday}</h1>
-    <TodayTasks items={items} today={today} />
-    <section className="mb-6">
-      <div className="flex items-center justify-between">
-        <h2 className="journal-section-title text-lg">{visibleCategories.length ? "分类" : "记录"}</h2>
-        <Link to="/items" className="inline-flex min-h-11 items-center text-sm text-primary">全部记录 ›</Link>
+  const { today, time } = useNow();
+  const { items, exports, rewriteIds } = useDb();
+  const { byDate, dates } = useMemo(() => expiryCalendar(items), [items]);
+  const [showAll, setShowAll] = useState(false);
+  const due = dates.filter((date) => date <= today).flatMap((date) => byDate.get(date) ?? []);
+  const future = dates.filter((date) => date > today).flatMap((date) => byDate.get(date) ?? []);
+  const soon = future.filter(({ date }) => daysBetween(today, date) <= 7);
+  const next = showAll ? future : soon.slice(0,3);
+  const reminders = reminderHints(homeGroups(items, today), calendarPrompt(items, exports, today, time, rewriteIds));
+  return (
+    <div>
+      <header className="flex min-h-11 items-center justify-between gap-3">
+        <p className="text-base font-semibold tracking-wider">未央 <span className="ml-1 text-xs font-normal tracking-normal text-muted-foreground">日常标本册</span></p>
+        <Link to="/items" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary">全部记录</Link>
+      </header>
+      <div className="specimen-chronicle">
+        <time className="specimen-day" dateTime={today}><span>{Number(today.slice(5,7))} 月 · {weekday.format(new Date(today))}</span><strong>{Number(today.slice(8,10))}</strong></time>
+        <div className="min-w-0"><h1 className="text-2xl font-bold tracking-tight">今天要处理</h1><p className="mt-0.5 text-xs text-muted-foreground">{due.length ? `${due.length} 件物品已到期或逾期` : "看看接下来要到期的物品"}</p></div>
       </div>
-      {visibleCategories.length > 0 && <nav aria-label="记录分类" className="category-strip">
-        {visibleCategories.map(kind => {
-          const { short, count } = summarizeCategory(items, kind);
-          const to = kind === "reminder" ? "/reminders" : kind === "medicine" ? "/medicine#inventory" : `/categories/${kind}`;
-          return <Link key={kind} to={to}><SketchIcon name={kind === "reminder" ? "bell" : kind} className="size-5" />
-            <span>{short}</span><small>{count}</small></Link>;
-        })}
-      </nav>}
-    </section>
-    <section>
-      <h2 className="journal-section-title mb-2 text-lg">即将到期</h2>
-      {upcoming.length === 0 && <p className="py-2 text-sm text-muted-foreground">未来 7 天没有物品到期</p>}
-      {(all ? upcoming : upcoming.slice(0, 3)).map(card =>
-        <Link key={card.item.id} className="task-row" to={`/items/${card.item.id}`}>
-          <SketchIcon name={card.item.kind} className="size-5 shrink-0" />
-          <span className="min-w-0 flex-1 truncate">{card.item.name}</span>
-          <span className="text-sm text-amber-800">{card.daysUntilExpiry === 1 ? "明天到期" : `还剩 ${card.daysUntilExpiry} 天`}</span>
-        </Link>)}
-      {upcoming.length > 3 && <button className="min-h-11 text-sm text-primary" onClick={() => setAll(!all)}>{all ? "收起" : `查看全部 ${upcoming.length} 项`}</button>}
-      {groups.overdue.length > 0 && <Link to="/reminders" className="mt-4 inline-flex min-h-11 items-center text-sm text-destructive">已过期 · {groups.overdue.length} 项 ›</Link>}
-    </section>
-  </div>;
+      <section aria-label="今天到期和已过期">
+        {due.length ? <Rows entries={due} today={today} /> : (
+          <div className="flex items-center gap-3 border-b py-4">
+            <svg viewBox="0 0 55 57" aria-hidden="true" className="size-12 shrink-0 text-primary/70" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 53c3-9 8-15 11-25 2-7 3-14 3-22M28 39C24 30 17 24 8 23m24 7c7-3 14-9 17-16M33 19c-5-4-9-10-8-16 6 4 10 9 8 16m-18 9c-7-2-9-6-11-11 7 0 14 3 13 13m21-4c1-9 7-14 14-14-1 7-7 13-14 14m-11 17c-7-7-14-7-18-5 4 7 11 9 18 5" />
+            </svg>
+            <div><p className="text-sm font-semibold">今天没有要处理的物品</p><p className="mt-0.5 text-sm text-muted-foreground">{!items.length ? "拍张包装上的日期，记下第一件。" : "未来到期的物品在下面。"}</p></div>
+          </div>
+        )}
+      </section>
+      <section aria-labelledby="specimen-next">
+        <div className="mt-5 flex items-center justify-between gap-3 border-b pb-2"><h2 id="specimen-next" className="text-[15px] font-semibold">接下来到期</h2><span className="text-xs text-muted-foreground">{showAll ? "全部未来日期" : "未来 7 天"}</span></div>
+        {next.length ? <Rows entries={next} today={today} /> : <p className="py-3 text-sm text-muted-foreground">未来 7 天没有物品到期。</p>}
+        {future.length > 0 ? <button type="button" onClick={() => setShowAll(!showAll)} className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-sm text-muted-foreground">{showAll ? "只看未来 7 天" : "查看所有将到期的记录"}<ChevronRight size={16} aria-hidden="true" /></button> : null}
+      </section>
+      {reminders.length ? <Link to="/reminders" className="mt-3 flex min-h-11 items-center gap-2 border-t text-sm text-muted-foreground"><Bell size={16} aria-hidden="true"/><span><strong className="text-foreground">提醒与库存</strong> <small>{reminders.join(" · ")}</small></span></Link> : null}
+      {!items.length ? <Link to="/items/new" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">不用拍照，手动添加</Link> : null}
+    </div>
+  );
+}
+
+function Rows({ entries, today }: { entries: ExpiryEntry[]; today: string }) {
+  return <ul>{entries.map((entry) => <li key={entry.item.id} className="border-b"><Row entry={entry} today={today} /></li>)}</ul>;
+}
+function Row({ entry: { item, date }, today }: { entry: ExpiryEntry; today: string }) {
+  const days = daysBetween(today, date);
+  const img = usePhotoUrl(item.photoId);
+  const Icon = icons[item.kind];
+  const label = days < 0 ? (item.kind === "appliance" ? "已出保" : "已过期") : days === 0 ? (item.kind === "appliance" ? "今天出保" : "今天到期") : days === 1 ? "明天" : days <= 31 ? `${days} 天后` : shortDate(date);
+  return (
+    <Link className="flex min-h-[3.8rem] items-center gap-2.5 py-2" to={`/items/${item.id}`}>
+      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md bg-muted text-primary">{img ? <img src={img} className="size-full object-cover" alt="" /> : <Icon size={17} aria-hidden="true" />}</span>
+      <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{item.name}</span><span className="block text-xs text-muted-foreground">{kindShortLabel(item.kind)}</span></span>
+      <span className="shrink-0 text-right"><strong className={`block text-sm ${days < 0 ? "text-destructive" : days === 0 ? "specimen-due" : "specimen-soon"}`}>{label}</strong><time dateTime={date} className="block text-xs text-muted-foreground">{days > 31 ? date.slice(0,4) : shortDate(date)}</time></span>
+      <ChevronRight aria-hidden="true" size={14} className="shrink-0 text-muted-foreground"/>
+    </Link>
+  );
 }

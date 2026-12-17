@@ -26,3 +26,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export function useToast() {
   return useContext(ToastContext);
 }
+
+export function useStorageAction() {
+  const toast = useToast();
+  return (action: () => Promise<unknown>) => () => {
+    void action().catch(() => toast("没有保存这次更改，请重试。"));
+  };
+}

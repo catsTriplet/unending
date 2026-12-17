@@ -1,5 +1,4 @@
-import { addCalendarDays, addMinutes, daysBetween, isValidTime } from "./date";
-import { doseScheduledOn, hasDosePlan } from "./doseSchedule";
+import { addCalendarDays, addMinutes, daysBetween } from "./date";
 import { computeExpiry } from "./expiry";
 import { formatDose } from "./format";
 import { stockSnapshot, uniqueTimeSlots } from "./stock";
@@ -72,15 +71,21 @@ export function generateEvents(item: Item, today: string, nowTime: string): Cale
     for (const lead of normalizeLeads(item.reminderLeads)) {
       const date = addCalendarDays(expiry, -lead);
       if (date < today) continue;
-      const time = item.kind === "reminder" && lead === 0 && item.reminderTime && isValidTime(item.reminderTime) ? item.reminderTime : EXPIRY_EVENT_TIME;
+      const time = item.kind === "reminder" && lead === 0 && item.reminderTime ? item.reminderTime : EXPIRY_EVENT_TIME;
       events.push(makeEvent(item, "expiry", date, time, 30));
     }
   }
 
-  if (hasDosePlan(item)) {
+  const canDose =
+    item.kind === "medicine" &&
+    item.doseAmount != null &&
+    item.doseAmount > 0 &&
+    Boolean(item.doseUnit) &&
+    item.timeSlots.length > 0;
+
+  if (canDose) {
     for (let offset = 0; offset < DOSE_WINDOW_DAYS; offset += 1) {
       const date = addCalendarDays(today, offset);
-      if (!doseScheduledOn(item, date)) continue;
       for (const slot of uniqueTimeSlots(item.timeSlots)) {
         if (date === today && slot <= nowTime) continue;
         events.push(makeEvent(item, "dose", date, slot, 15));
@@ -126,9 +131,6 @@ export function calendarFingerprint(item: Item, today: string): string {
     doseAmount: item.doseAmount,
     doseUnit: item.doseUnit,
     slots: uniqueTimeSlots(item.timeSlots),
-    weekdays: item.doseWeekdays,
-    doseStartDate: item.doseStartDate,
-    doseEndDate: item.doseEndDate,
     expectedEmpty: stock.expectedEmptyDate,
     reminderDate: item.reminderDate,
     reminderTime: item.reminderTime,
@@ -164,7 +166,7 @@ export function reconcileExportedKeys(
   return exported.filter((key) => {
     if (key.itemId !== after.id) return true;
     if (nameChanged) return false;
-    if (key.kind === "dose") return !after.closedAt && !doseChanged && slots.has(key.time) && doseScheduledOn(after, key.date);
+    if (key.kind === "dose") return !doseChanged && slots.has(key.time);
     return stillGenerated.has(eventKey(key));
   });
 }

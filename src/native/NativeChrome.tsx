@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { App } from "@capacitor/app";
-import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { useToast } from "@/components/toast";
 import { decideBackAction, nextExitArm, nextHistoryDepth } from "./backPolicy";
 import type { HistoryNav } from "./backPolicy";
@@ -33,7 +33,6 @@ export function NativeChrome() {
   useEffect(() => {
     if (!isNativeApp()) return;
     void SystemBars.setStyle({ style: SystemBarsStyle.Light }).catch(() => undefined);
-    if (Capacitor.getPlatform() !== "android") return;
     let active = true;
     const pending = App.addListener("backButton", () => {
       if (!active) return;

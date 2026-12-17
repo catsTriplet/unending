@@ -26,17 +26,23 @@ android {
         }
     }
     buildTypes {
-        preview {
-            applicationIdSuffix ".preview"
-            versionNameSuffix ".0-preview.1"
+        scanPreview {
+            applicationIdSuffix ".scan"
+            versionNameSuffix ".0-preview.2"
             debuggable false
             signingConfig signingConfigs.debug
-            matchingFallbacks = ['release']
+            matchingFallbacks = ["release"]
         }
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("scanPreview")) { variant ->
+        variant.outputs.each { output -> output.versionCode.set(8) }
     }
 }
 

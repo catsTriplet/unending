@@ -1,4 +1,6 @@
+import { SpecimenHeading } from "@/components/SpecimenPage";
 import { useRef, useState } from "react";
+import { ArrowDownToLine, Upload } from "lucide-react";
 import { buildBackup, parseBackup } from "@/backup/format";
 import type { RestoredBackup } from "@/backup/format";
 import { downloadJson, readJsonFile } from "@/backup/download";
@@ -24,11 +26,16 @@ export function BackupPanel() {
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"read" | "export" | "restore" | null>(null);
+  const busyRef = useRef(false);
   const [pending, setPending] = useState<RestoredBackup | null>(null);
   const [fileName, setFileName] = useState("");
 
   async function exportBackup() {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy("export");
+    setError(null);
     try {
       const file = buildBackup({
         items: db.items,
@@ -42,13 +49,17 @@ export function BackupPanel() {
       if (delivery === "cancelled") return;
       toast(delivery === "shared" ? "已交出备份文件" : "已下载备份");
     } catch {
-      setError("备份没有下载");
+      setError("没能导出备份，请重试。");
+    } finally {
+      busyRef.current = false;
+      setBusy(null);
     }
   }
 
   async function onFile(file: File | undefined) {
-    if (!file) return;
-    setBusy(true);
+    if (!file || busyRef.current) return;
+    busyRef.current = true;
+    setBusy("read");
     setError(null);
     try {
       const raw = await readJsonFile(file);
@@ -62,7 +73,8 @@ export function BackupPanel() {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "无法读取这份备份");
     } finally {
-      setBusy(false);
+      busyRef.current = false;
+      setBusy(null);
       if (inputRef.current) inputRef.current.value = "";
     }
   }
@@ -72,20 +84,37 @@ export function BackupPanel() {
     setFileName("");
   }
 
-  const reminders = pending?.items.filter((item) => item.kind === "reminder").length ?? 0;
-  const doses = pending?.items.reduce((count, item) => count + item.checkIns.length, 0) ?? 0;
+  async function restore() {
+    if (!pending || busyRef.current) return;
+    busyRef.current = true;
+    setBusy("restore");
+    try {
+      await restoreSnapshot({ items: pending.items, exports: pending.exports, rewriteIds: pending.rewriteIds });
+      try {
+        saveSettings(pending.settings);
+        toast("已恢复本机数据");
+      } catch {
+        toast("记录已恢复，设置没能恢复");
+      }
+      closePending();
+    } catch {
+      toast("没能恢复记录，请重试");
+    } finally {
+      busyRef.current = false;
+      setBusy(null);
+    }
+  }
 
   return (
-    <section className="rounded-xl border border-border bg-card px-4 py-4">
-      <h2 className="text-xs text-muted-foreground">备份</h2>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        导出一份 JSON 到这台设备。里面有条目、提醒、服药记录、库存和设置，以及每张照片属于哪条记录。照片文件仍留在本机，不会上传。
-        {isNativeApp() ? "在手机上会打开系统分享，选择文件或云盘即可保存。" : ""}
-      </p>
-      <div className="mt-3 grid gap-2">
-        <Button type="button" variant="outline" className="h-11" onClick={() => void exportBackup()}>导出备份</Button>
-        <Button type="button" variant="outline" className="h-11" disabled={busy} onClick={() => inputRef.current?.click()}>
-          {busy ? "正在读取…" : "从备份导入"}
+    <div>
+      <SpecimenHeading title="备份与恢复" context="我的" back={{ to: "/me", label: "返回我的" }} />
+      <p className="mt-2 text-sm text-muted-foreground">备份包含记录和设置，<strong className="font-semibold text-foreground">不含照片原件。</strong></p>
+      <div className="mt-5 grid gap-2.5">
+        <Button type="button" className="min-h-12 justify-start gap-2 px-3.5 text-[15px]" disabled={busy !== null} onClick={() => void exportBackup()}>
+          <ArrowDownToLine aria-hidden="true" size={18} />{busy === "export" ? "正在导出…" : "导出备份"}
+        </Button>
+        <Button type="button" variant="outline" className="min-h-12 justify-start gap-2 px-3.5 text-[15px]" disabled={busy !== null} onClick={() => inputRef.current?.click()}>
+          <Upload aria-hidden="true" size={18} />{busy === "read" ? "正在读取…" : "从备份恢复"}
         </Button>
       </div>
       <input
@@ -96,19 +125,15 @@ export function BackupPanel() {
         aria-label="选择备份文件"
         onChange={(event) => void onFile(event.target.files?.[0])}
       />
-      {error ? <p className="mt-2 text-sm text-destructive">{error}</p> : null}
+      {error ? <p role="alert" className="mt-3 text-sm text-destructive">{error}</p> : null}
 
-      <Dialog open={pending != null} onOpenChange={(open) => { if (!open) closePending(); }}>
+      <Dialog open={pending != null} onOpenChange={(open) => { if (!open && busy !== "restore") closePending(); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>用这份备份替换本机记录？</DialogTitle>
+            <DialogTitle>替换本机数据？</DialogTitle>
             <DialogDescription>
-              {db.items.length > 0
-                ? `会换掉现在的 ${db.items.length} 条记录。`
-                : "这台设备上还没有记录。"}
-              {pending
-                ? `备份里有 ${pending.items.length} 条（其中 ${reminders} 条提醒）、${doses} 条服药记录、${pending.attachmentCount} 张照片的归属。设置，以及哪些提醒已经导出过，也会按备份换掉。已经写进系统日历的事件不会改。照片文件如果还在这台设备上，会按归属重新对上。`
-                : ""}
+              将用备份中的 {pending?.items.length ?? 0} 条记录替换本机的 {db.items.length} 条记录和设置。
+              照片原件和系统日历里的事件不变。
             </DialogDescription>
           </DialogHeader>
           {fileName ? <p className="truncate text-xs text-muted-foreground">{fileName}</p> : null}
@@ -116,24 +141,15 @@ export function BackupPanel() {
             <Button
               variant="destructive"
               className="h-11"
-              onClick={() => {
-                if (!pending) return;
-                restoreSnapshot({
-                  items: pending.items,
-                  exports: pending.exports,
-                  rewriteIds: pending.rewriteIds,
-                });
-                saveSettings(pending.settings);
-                closePending();
-                toast("已用备份替换本机记录");
-              }}
+              disabled={busy === "restore"}
+              onClick={() => void restore()}
             >
-              替换本机数据
+              {busy === "restore" ? "正在恢复…" : "替换本机数据"}
             </Button>
-            <Button variant="outline" className="h-11" onClick={closePending}>留下</Button>
+            <Button variant="outline" className="h-11" disabled={busy === "restore"} onClick={closePending}>取消</Button>
           </div>
         </DialogContent>
       </Dialog>
-    </section>
+    </div>
   );
 }

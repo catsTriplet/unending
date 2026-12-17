@@ -1,39 +1,46 @@
-# Weiyang · 未央
+# Weiyang · Everyday inventory
 
-[中文](README.md) · [Android preview](https://github.com/catsTriplet/unending/releases/tag/v1.0.0-preview.1) · [Contributing](CONTRIBUTING.md)
+[中文](README.md) · [Android preview](https://github.com/catsTriplet/unending/releases/tag/v1.0.0-preview.2) · [Contributing](CONTRIBUTING.md)
 
-Weiyang is a local-first household tracker for opened food, cosmetics, medication, appliance warranties and everyday reminders. No account or AI subscription is needed for manual entry or on-device OCR. The interface is currently in Simplified Chinese.
+Photograph a label, verify the expiry date and see what needs attention today or in the next seven days. Track food, cosmetics, medicines, appliance warranties and everyday reminders. No account or API key is required. The interface is in Simplified Chinese.
 
-| Today | Reminders | Medicine cabinet |
+| Today | Collection | Reminders |
 | :---: | :---: | :---: |
-| ![Daily tasks](docs/screenshots/home.png) | ![Upcoming reminders](docs/screenshots/reminders.png) | ![Medicine inventory](docs/screenshots/medicine.png) |
+| ![Upcoming expirations](docs/screenshots/home.png) | ![Search and filters](docs/screenshots/collection.png) | ![Check-ins and calendar export](docs/screenshots/reminders.png) |
 
-These mobile-sized Web screenshots use fictional records.
+Screenshots use fictional records.
 
-## Try it
+## Getting started
 
-- **Android 8+** · Install the preview APK for testing. It uses a debug signing certificate with debugging disabled and has its own application ID, `app.unending.weiyang.preview`.
-- **iOS 16+** · Build locally in Xcode. Choose the App scheme and an iPhone simulator. For a physical device, select your own signing team and enable Developer Mode.
-- **Web** · Run locally with Node.js 24. Open <http://127.0.0.1:4317>.
+1. On Android 8+, open **未央扫描** and tap **拍照添加**. Capture the date and its label together, or pick a gallery photo. Android uses bundled ML Kit OCR on the device. The Web preview supports manual dates only.
+2. Verify the suggested date before saving. A single clear expiry label can prefill the field. If the packaging only shows a production date or contains ambiguous dates, select the correct date yourself.
+3. Search names and notes in **标本册**, filter by category or expiry, and track stock and daily medication check-ins.
+4. Export an ICS file under **提醒**, import it into your calendar and check its alerts. This edition does not schedule native notifications. Edits do not update imported events. Keep independent reminders for critical medication.
+
+## Editions and storage
+
+The Android preview uses the ID `app.unending.weiyang.scan` and a debug signing certificate with debugging disabled. It installs separately from previous editions, including 未央扫描试用 2. Keep previous installations until you have verified the migration.
+
+Records and photos stay on the device. Under **我的 → 备份与恢复**, export records and settings as JSON. Backups include photo references only. Keep original images separately. Restoring replaces existing records.
+
+The [ai branch](https://github.com/catsTriplet/unending/tree/ai) maintains the separate edition with custom model support, chat and the iOS project.
+
+## Build
+
+Use Node.js 24 and run the following commands at the repository root. Open <http://127.0.0.1:4317>.
 
 ```sh
 npm ci
 npm run dev -- --host 127.0.0.1
 ```
 
-For Android, configure JDK 21 or a compatible version, SDK 37 and Build Tools 36. Set ANDROID_HOME and run `npm run android:debug`. For a separate preview build, run `npm run android:sync` then `./android/gradlew -p android :app:assemblePreview`. For iOS on macOS, run `npm run ios:sync` then `npm run ios:open`. Sync again after editing the Web app.
+For Android, set ANDROID_HOME and install SDK 37, Build Tools 36 and a compatible JDK (tested with JDK 22).
 
-## How it works
+```sh
+npm run android:sync
+./android/gradlew -p android :app:assembleScanPreview
+```
 
-1. Tap **＋** and choose food. Scan a label with ML Kit on Android or Vision on iOS. Crop small print if needed. Verify the date against the package or enter it manually.
-2. Add medication to reveal the medicine tab. Select weekdays and times, track stock and undo a check-in on the same day.
-3. Enable native notifications for food expiry, reminders and medication. iOS schedules up to 28 days of doses, prioritizing the nearest when capacity is limited. Reopen the app to refresh. OS restrictions may delay delivery. Keep an independent reminder for critical medication.
-4. Export other events as ICS and import them into a calendar. Editing a record does not remove previously imported events.
-
-## Data and AI
-
-JSON backups contain records, settings and photo metadata. **Photo files, chat history and API keys are excluded.** Keep the original images separately. Clearing app data or uninstalling may erase local records and conversations.
-
-Under 我的 → AI 设置, supply an OpenAI-compatible HTTPS endpoint, model ID and your own key. An image-capable model is required for optional AI recognition. Sending a message shares recent conversation context with the configured service. AI image recognition sends the selected image or crop. Provider charges may apply. Android protects credentials with Keystore, iOS uses Keychain, and the Web app keeps keys in memory only. Web requests require provider CORS support.
+The APK is written to `android/app/build/outputs/apk/scanPreview/app-scanPreview.apk`. Re-sync after Web changes. Local APK signatures may differ from published builds.
 
 [MIT](LICENSE) for project code. The bundled LXGW WenKai subset uses [SIL OFL 1.1](public/fonts/OFL.txt). Third-party components retain their respective licenses.

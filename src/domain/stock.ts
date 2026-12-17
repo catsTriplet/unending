@@ -1,5 +1,4 @@
-import { daysBetween } from "./date";
-import { scheduledDoseDate } from "./doseSchedule";
+import { addCalendarDays } from "./date";
 import type { Item, StockSnapshot } from "./types";
 
 export function roundQty(value: number): number {
@@ -12,7 +11,7 @@ export function uniqueTimeSlots(slots: string[]): string[] {
 
 export function stockSnapshot(item: Pick<
   Item,
-  "kind" | "doseAmount" | "doseUnit" | "timeSlots" | "doseWeekdays" | "doseStartDate" | "doseEndDate" | "stock" | "lowStockMode" | "lowStockThreshold"
+  "kind" | "doseAmount" | "doseUnit" | "timeSlots" | "stock" | "lowStockMode" | "lowStockThreshold"
 >, today: string): StockSnapshot {
   const doseAmount = item.doseAmount;
   const dosesPerDay = uniqueTimeSlots(item.timeSlots).length;
@@ -39,8 +38,8 @@ export function stockSnapshot(item: Pick<
   let remainingDoseDays: number | null = null;
   let expectedEmptyDate: string | null = null;
   if (dosesPerDay > 0) {
-    expectedEmptyDate = scheduledDoseDate(item, today, Math.floor(remainingTimes / dosesPerDay));
-    remainingDoseDays = expectedEmptyDate ? daysBetween(today, expectedEmptyDate) : null;
+    remainingDoseDays = Math.floor(remainingTimes / dosesPerDay);
+    expectedEmptyDate = addCalendarDays(today, remainingDoseDays);
   }
 
   const useDoseDays = dosesPerDay > 0 && item.lowStockMode === "doseDays";

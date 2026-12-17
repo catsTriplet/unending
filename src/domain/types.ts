@@ -3,8 +3,6 @@ export type ItemKind = "food" | "cosmetic" | "medicine" | "appliance" | "reminde
 /** Days before expiry. 0 means the expiry day itself. */
 export type LeadDays = 0 | 3 | 7;
 
-export type DoseWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
-
 export type LowStockMode = "doseDays" | "remainingTimes";
 
 export type EventKind = "expiry" | "dose" | "stock";
@@ -51,9 +49,6 @@ export interface Item {
   doseAmount: number | null;
   doseUnit: string | null;
   timeSlots: string[];
-  doseWeekdays: DoseWeekday[];
-  doseStartDate: string | null;
-  doseEndDate: string | null;
   /** Null means stock is not tracked. */
   stock: number | null;
   lowStockMode: LowStockMode;

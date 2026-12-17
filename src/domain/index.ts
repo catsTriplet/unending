@@ -8,7 +8,6 @@ export type {
   Item,
   ItemKind,
   LeadDays,
-  DoseWeekday,
   LowStockMode,
   StockSnapshot,
 } from "./types";
@@ -37,7 +36,6 @@ export type { CheckInResult, UndoResult } from "./checkin";
 export {
   CALENDAR_DESCRIPTION,
   DOSE_WINDOW_DAYS,
-  EXPIRY_EVENT_TIME,
   calendarFingerprint,
   dropItemExports,
   editAffectsExportedCalendar,
@@ -62,5 +60,3 @@ export {
 } from "./home";
 export type { CalendarPrompt, HomeCard, HomeGroups, StatusFilter, TodayDose } from "./home";
 export { validateItem } from "./validate";
-
-export { DOSE_WEEKDAYS, DOSE_WEEKDAY_NAMES, doseScheduledOn, doseScheduleLabel, hasDosePlan, normalizeDoseWeekdays, scheduledDoseDate } from "./doseSchedule";

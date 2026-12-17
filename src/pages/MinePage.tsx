@@ -1,14 +1,12 @@
+import { SpecimenHeading } from "@/components/SpecimenPage";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { homeGroups } from "@/domain";
-import { useNow } from "@/clock";
-import { deleteAllPhotos } from "@/photos/db";
-import { useDb, useSettings } from "@/state/hooks";
+import { Archive, CalendarDays, ChevronRight, Info, SlidersHorizontal, Smartphone } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useDb } from "@/state/hooks";
 import { clearRecords } from "@/storage/db";
 import { resetSettings } from "@/storage/settings";
-import { clearAiConfig } from "@/ai/config";
-import { clearChatHistory } from "@/ai/history";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,56 +15,38 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { BackupPanel } from "@/components/BackupPanel";
-import { useToast } from "@/components/toast";
-import { summarizeCategory } from "./categorySummary";
+import { useStorageAction, useToast } from "@/components/toast";
 
 export function MinePage() {
   const db = useDb();
-  const { visibleCategories } = useSettings();
-  const { today } = useNow();
   const toast = useToast();
+  const storageAction = useStorageAction();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const groups = homeGroups(db.items, today);
-  const summaries = visibleCategories.map((kind) => summarizeCategory(db.items, kind));
-  const pending = [
-    { label: "已过期", count: groups.overdue.length },
-    { label: "即将到期", count: groups.upcoming.length },
-    { label: "库存不足", count: groups.lowStock.length },
-  ];
-
   return (
     <div>
-      <section className="mb-4 rounded-xl border border-border bg-card px-4 py-4">
-        <p className="font-hand text-xs text-muted-foreground">记录</p>
-        <p className="mt-1 text-4xl font-medium tracking-tight tabular-nums text-foreground">{db.items.length}</p>
-        <div className="mt-4 grid grid-cols-2 gap-x-4">
-          {summaries.map((summary) => (
-            <div key={summary.kind} className="flex items-baseline justify-between border-t border-border/60 py-2.5 text-sm">
-              <span>{summary.label}</span>
-              <span className="tabular-nums text-muted-foreground">{summary.count}</span>
-            </div>
-          ))}
+      <SpecimenHeading title="我的" context="设置" />
+      <Link to="/items" className="mt-4 flex min-h-[4.75rem] items-center gap-3 rounded-xl border bg-card px-3.5 py-2">
+        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-muted text-primary"><Smartphone aria-hidden="true" size={19}/></span>
+        <span className="min-w-0 flex-1"><span className="block font-semibold">本机记录</span><span className="block text-sm text-muted-foreground">只保存在这台设备</span></span>
+        <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{db.items.length} 条</span>
+        <ChevronRight aria-hidden="true" size={16} className="shrink-0 text-muted-foreground" />
+      </Link>
+
+      <section className="mt-6" aria-labelledby="mine-data">
+        <h2 id="mine-data" className="pb-1.5 text-sm font-semibold">数据</h2>
+        <div className="border-t">
+          <Row to="/me/backup" icon={Archive}>备份与恢复</Row>
         </div>
       </section>
-
-      <section className="mb-6 rounded-xl border border-border bg-card px-4 py-3">
-        <h2 className="px-0 py-1 text-xs text-muted-foreground">待处理</h2>
-        {pending.map((row) => (
-          <div key={row.label} className="flex items-baseline justify-between border-t border-border py-2.5 text-sm">
-            <span>{row.label}</span>
-            <span className={row.label === "已过期" ? "tabular-nums text-destructive" : "tabular-nums text-foreground"}>{row.count}</span>
-          </div>
-        ))}
+      <section className="mt-5" aria-labelledby="mine-preferences">
+        <h2 id="mine-preferences" className="pb-1.5 text-sm font-semibold">偏好</h2>
+        <div className="border-t">
+          <Row to="/me/settings" icon={SlidersHorizontal}>设置</Row>
+          <Row to="/me/calendar" icon={CalendarDays}>日历文件说明</Row>
+          <Row to="/me/about" icon={Info}>关于未央</Row>
+        </div>
       </section>
-
-      <nav className="overflow-hidden rounded-xl border border-border bg-card">
-        <Row to="/me/settings">设置</Row>
-        <Row to="/me/ai">AI 设置</Row>
-        <Row to="/me/backup">备份</Row>
-        <Row to="/me/about">关于未央</Row>
-      </nav>
-      <button type="button" onClick={() => setConfirmOpen(true)} className="mt-3 flex h-12 w-full items-center px-4 text-left text-sm text-destructive">
+      <button type="button" onClick={() => setConfirmOpen(true)} className="mt-5 inline-flex min-h-11 items-center text-sm text-destructive">
         清除本机数据
       </button>
 
@@ -75,27 +55,19 @@ export function MinePage() {
           <DialogHeader>
             <DialogTitle>清除这台设备上的记录？</DialogTitle>
             <DialogDescription>
-              条目、照片、导出记录、聊天记录和 AI 配置都会去掉，提醒默认也会回到最初。已经写入系统日历的事件不会自动取消。
+              会删除本机记录和照片，并重置设置。系统日历里已导入的事件不会删除。
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
             <Button
               variant="destructive"
               className="h-11"
-              onClick={async () => {
-                try {
-                  await clearAiConfig();
-                  await clearChatHistory();
-                } catch {
-                  toast("无法清除 AI 配置或聊天记录，请重试");
-                  return;
-                }
-                clearRecords();
+              onClick={storageAction(async () => {
+                await clearRecords();
                 resetSettings();
-                void deleteAllPhotos().catch(() => undefined);
                 setConfirmOpen(false);
                 toast("已清除本机数据");
-              }}
+              })}
             >
               清除
             </Button>
@@ -107,35 +79,39 @@ export function MinePage() {
   );
 }
 
-export function BackupPage() {
-  return <div>
-    <Link to="/me" className="mb-4 inline-flex h-11 items-center text-sm text-muted-foreground">返回</Link>
-    <BackupPanel />
-  </div>;
+export function CalendarNotePage() {
+  return (
+    <NotePage title="日历文件说明">
+      <p>未央导出的是 ICS 文件，不会直接写入系统日历。请在支持导入的日历应用中打开或导入文件。</p>
+      <p>修改或删除未央记录，不会改动已经导入系统日历的事件。</p>
+    </NotePage>
+  );
 }
 
 export function AboutNotePage() {
   return (
-    <NotePage>
-      <p>未央把开封食品、化妆品、药品和家电保修记在这台设备上。AI 聊天会将你输入的消息发送给你配置的服务。没有广告，没有会员。</p>
+    <NotePage title="关于未央">
+      <p>未央把开封食品、化妆品、药品和家电保修记在这台设备上。没有账号，也不会上传。没有广告，没有会员。</p>
       <p>药品的时间和用量由你填写，按你已经在用的安排提醒。这里只帮你记住，不判断该怎么吃。</p>
     </NotePage>
   );
 }
 
-function NotePage({ children }: { children: ReactNode }) {
+function NotePage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <Link to="/me" className="mb-4 inline-flex h-11 items-center text-sm text-muted-foreground">返回</Link>
+      <SpecimenHeading title={title} context="我的" back={{ to: "/me", label: "返回我的" }} className="mb-4" />
       <div className="grid gap-4 text-sm leading-relaxed text-muted-foreground">{children}</div>
     </div>
   );
 }
 
-function Row({ to, children }: { to: string; children: string }) {
+function Row({ to, icon: Icon, children }: { to: string; icon: LucideIcon; children: string }) {
   return (
-    <Link to={to} className="flex h-12 items-center border-b border-border px-4 text-sm last:border-b-0">
-      {children}
+    <Link to={to} className="flex min-h-12 items-center gap-2.5 border-b py-2 text-sm">
+      <Icon aria-hidden="true" size={17} className="shrink-0 text-primary" />
+      <span className="min-w-0 flex-1">{children}</span>
+      <ChevronRight aria-hidden="true" size={16} className="shrink-0 text-muted-foreground" />
     </Link>
   );
 }

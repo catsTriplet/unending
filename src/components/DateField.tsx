@@ -1,12 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { dateFromParts, splitDateParts } from "@/domain";
-import { CalendarDays } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogTrigger } from "@/components/ui/dialog";
-import { DatePicker } from "./DatePicker";
 import { Input } from "@/components/ui/input";
 
-const inputClass = "h-11 bg-background px-1 text-center text-base tabular-nums";
+const inputClass = "h-11 bg-background px-2 text-center text-base tabular-nums md:text-base";
 
 export function DateField({
   label,
@@ -19,7 +15,6 @@ export function DateField({
 }) {
   const [parts, setParts] = useState(() => splitDateParts(value));
   const [invalid, setInvalid] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const emitted = useRef(value);
 
   useEffect(() => {
@@ -49,21 +44,11 @@ export function DateField({
     }
   }
 
-  function choose(next: string | null) {
-    setParts(splitDateParts(next));
-    setInvalid(false);
-    if (emitted.current !== next) {
-      emitted.current = next;
-      onChange(next);
-    }
-    setPickerOpen(false);
-  }
-
   return (
     <div className="grid gap-1.5">
-      <div className="date-field-row">
+      <div className="flex items-center gap-1.5">
         <Input
-          className={`${inputClass} w-full`}
+          className={`${inputClass} w-[4.5rem]`}
           inputMode="numeric"
           autoComplete="off"
           aria-label={`${label}的年`}
@@ -72,7 +57,7 @@ export function DateField({
         />
         <span className="shrink-0 text-sm text-muted-foreground">年</span>
         <Input
-          className={`${inputClass} w-full`}
+          className={`${inputClass} w-11`}
           inputMode="numeric"
           autoComplete="off"
           aria-label={`${label}的月`}
@@ -81,7 +66,7 @@ export function DateField({
         />
         <span className="shrink-0 text-sm text-muted-foreground">月</span>
         <Input
-          className={`${inputClass} w-full`}
+          className={`${inputClass} w-11`}
           inputMode="numeric"
           autoComplete="off"
           aria-label={`${label}的日`}
@@ -89,14 +74,6 @@ export function DateField({
           onChange={(event) => edit(2, event.target.value)}
         />
         <span className="shrink-0 text-sm text-muted-foreground">日</span>
-        <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
-          <DialogTrigger asChild>
-            <Button type="button" variant="outline" className="date-field-trigger" aria-label={`选择${label}`}>
-              <CalendarDays aria-hidden="true" />
-            </Button>
-          </DialogTrigger>
-          {pickerOpen ? <DatePicker label={label} value={value} canClear={parts.some(Boolean)} onChoose={choose} /> : null}
-        </Dialog>
       </div>
       {invalid ? <p className="text-xs text-destructive">这一天不存在</p> : null}
     </div>

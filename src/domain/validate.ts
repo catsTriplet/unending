@@ -1,5 +1,4 @@
 import { isDateString, isValidTime } from "./date";
-import { normalizeDoseWeekdays } from "./doseSchedule";
 import { uniqueTimeSlots } from "./stock";
 import type { Item } from "./types";
 
@@ -28,7 +27,7 @@ export function validateItem(item: Item): string | null {
     badDate(item.expiryOverride, "自定到期日") ||
     badDate(item.reminderDate, "提醒日期");
   if (dateError) return dateError;
-  if (item.kind === "reminder" && !item.reminderDate) return "请填写日期";
+  if (item.reminderTime && !isValidTime(item.reminderTime)) return "时间格式应为 08:00";
 
   const daysError = badNumber(item.openedPlusDays, "开封后天数", true);
   if (daysError) return daysError;
@@ -51,13 +50,6 @@ export function validateItem(item: Item): string | null {
   if (uniqueTimeSlots(slots).length !== slots.length) return "服药时间不能重复";
   for (const slot of slots) {
     if (!isValidTime(slot)) return "时间格式应为 08:00";
-  }
-
-  if (item.kind === "medicine") {
-    const scheduleError = badDate(item.doseStartDate, "服药开始日期") || badDate(item.doseEndDate, "服药结束日期");
-    if (scheduleError) return scheduleError;
-    if (item.doseStartDate && item.doseEndDate && item.doseStartDate > item.doseEndDate) return "服药结束日期不能早于开始日期";
-    if (slots.length && normalizeDoseWeekdays(item.doseWeekdays).length === 0) return "请至少选择一个服药星期";
   }
 
   const doseFeatures = item.kind === "medicine" && (slots.length > 0 || item.stock != null);

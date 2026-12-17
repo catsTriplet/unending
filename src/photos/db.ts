@@ -1,35 +1,11 @@
+import { PHOTOS, transaction } from "@/storage/indexed";
 import type { PhotoStore } from "./port";
 
-const DB_NAME = "weiyang";
-const STORE = "photos";
-
-function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("打不开照片库"));
-  });
-}
-
 function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return openDb().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
-        const tx = db.transaction(STORE, mode);
-        const request = run(tx.objectStore(STORE));
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error ?? new Error("照片读写失败"));
-        tx.oncomplete = () => db.close();
-        tx.onerror = () => {
-          db.close();
-          reject(tx.error ?? new Error("照片读写失败"));
-        };
-      }),
-  );
+  return transaction([PHOTOS], mode, (tx, result) => {
+    const request = run(tx.objectStore(PHOTOS));
+    request.onsuccess = () => result(request.result);
+  });
 }
 
 export function savePhoto(id: string, blob: Blob): Promise<void> {

@@ -10,15 +10,9 @@ const config: CapacitorConfig = {
   appId: "app.unending.weiyang",
   appName: "未央",
   webDir: "dist",
-  backgroundColor: "#F7F4E9",
+  backgroundColor: "#F7F4EB",
   android: {
-    backgroundColor: "#F7F4E9",
-    // Bridge calls carry the user's API Key and chat messages.
-    loggingBehavior: "none",
-  },
-  ios: {
-    backgroundColor: "#F7F4E9",
-    loggingBehavior: "none",
+    backgroundColor: "#F7F4EB",
   },
   server: {
     androidScheme: "https",
@@ -33,7 +27,7 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchAutoHide: true,
       launchShowDuration: 0,
-      backgroundColor: "#F7F4E9",
+      backgroundColor: "#F7F4EB",
       showSpinner: false,
     },
   },

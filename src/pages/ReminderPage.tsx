@@ -1,3 +1,4 @@
+import { SpecimenHeading, specimenChoice, specimenTextAction } from "@/components/SpecimenPage";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -13,15 +14,13 @@ import {
   toExportKey,
 } from "@/domain";
 import type { CalendarEvent, HomeCard, TodayDose } from "@/domain";
-import { usesNativeDoseReminders } from "@/reminders/medicineNative";
 import { useNow } from "@/clock";
 import { downloadIcs } from "@/reminders/download";
 import { useDb } from "@/state/hooks";
 import { PhotoThumb } from "@/components/PhotoThumb";
 import { markRewrite, performCheckIn, performUndo, recordWritten, setReminderClosed } from "@/storage/db";
 import { ExportDialog } from "@/components/ExportDialog";
-import { useToast } from "@/components/toast";
-import { cn } from "@/lib/utils";
+import { useStorageAction, useToast } from "@/components/toast";
 
 type Filter = "all" | "overdue" | "soon" | "done";
 
@@ -36,17 +35,18 @@ export function ReminderPage() {
   const db = useDb();
   const { today, time } = useNow();
   const toast = useToast();
+  const storageAction = useStorageAction();
   const [filter, setFilter] = useState<Filter>("all");
   const [queue, setQueue] = useState<CalendarEvent[]>([]);
   const [exportOpen, setExportOpen] = useState(false);
   const groups = homeGroups(db.items, today);
   const soonEnd = addCalendarDays(today, 7);
-  const prompt = calendarPrompt(db.items, db.exports, today, time, db.rewriteIds, usesNativeDoseReminders);
+  const prompt = calendarPrompt(db.items, db.exports, today, time, db.rewriteIds);
   const plain = db.items
     .filter((item) => item.kind === "reminder" && !item.closedAt)
     .map((item) => ({ item, expiry: computeExpiry(item).effective }))
-    .filter((row) => row.expiry && row.expiry >= today)
-    .sort((a, b) => (a.expiry ?? "").localeCompare(b.expiry ?? ""));
+    .filter((row) => !row.expiry || row.expiry >= today)
+    .sort((a, b) => (a.expiry ?? "9999-12-31").localeCompare(b.expiry ?? "9999-12-31"));
   const closed = db.items.filter((item) => item.kind === "reminder" && item.closedAt);
   const doneDoses = groups.todayDoses.filter((row) => row.checkedIn);
   const openDoses = groups.todayDoses.filter((row) => !row.checkedIn);
@@ -82,18 +82,22 @@ export function ReminderPage() {
 
   return (
     <div>
+      <SpecimenHeading title="提醒" context="提醒" description="到期、服药和普通提醒。"
+        action={<Link to="/items/new?kind=reminder" className={specimenTextAction}>新建提醒</Link>} className="mb-4" />
       <button type="button" onClick={openExport} className="mb-6 flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 text-left">
-        <span className="text-sm">{prompt === "renew" ? "服药提醒的 14 天快写完了" : prompt === "rewrite" ? "还有提醒没写进日历" : "导出日历文件"}</span>
-        <span className="text-sm font-medium text-primary">{prompt === "renew" ? "续写" : "补写"}</span>
+        <span className="text-sm">{prompt === "renew" ? "可导出下一段服药提醒" : prompt === "rewrite" ? "有提醒还没导出" : "导出日历文件"}</span>
+        <span className="text-sm font-medium text-primary">{prompt ? "导出文件" : "导出"}</span>
       </button>
 
-      <div className="mb-5 flex gap-4 overflow-x-auto text-sm">
+      <p className="-mt-3 mb-3 text-xs text-muted-foreground">本版通过日历文件导出，不会直接发送系统通知。</p>
+      <div className="mb-4 flex gap-1 overflow-x-auto">
         {FILTERS.map((option) => (
           <button
             key={option.id}
             type="button"
             onClick={() => setFilter(option.id)}
-            className={cn("no-ink inline-flex h-11 shrink-0 items-center", filter === option.id ? "font-medium text-foreground" : "text-muted-foreground")}
+            aria-pressed={filter === option.id}
+            className={specimenChoice}
           >
             {option.label}
           </button>
@@ -120,17 +124,17 @@ export function ReminderPage() {
             <DoseCard
               key={`${row.item.id}-${row.slot}`}
               row={row}
-              onTake={() => {
-                const result = performCheckIn(row.item.id, row.slot, today, new Date().toISOString());
+              onTake={storageAction(async () => {
+                const result = await performCheckIn(row.item.id, row.slot, today, new Date().toISOString());
                 if (!result.ok) toast(result.reason === "duplicate" ? "这个时间今天已经记过" : "这次没记上");
                 else if (result.notice === "stock-empty") toast("已记下。库存已经是 0");
                 else toast("已记下这一次");
-              }}
-              onUndo={() => {
-                const result = performUndo(row.item.id, row.slot, today, new Date().toISOString());
+              })}
+              onUndo={storageAction(async () => {
+                const result = await performUndo(row.item.id, row.slot, today, new Date().toISOString());
                 if (!result.ok) toast("没有可撤销的记录");
                 else toast("已撤销");
-              }}
+              })}
             />
           ))}
         </Group>
@@ -147,19 +151,19 @@ export function ReminderPage() {
       {showPlain && plainRows.length > 0 ? (
         <Group title="普通提醒">
           {plainRows.map((row) => (
-            <div key={row.item.id} className="flex items-center gap-3 bg-card px-4 py-3.5">
+            <div key={row.item.id} className="flex items-center gap-3 py-3">
               <PhotoThumb photoId={row.item.photoId} />
               <Link to={`/items/${row.item.id}`} className="min-w-0 flex-1">
-                <p className="truncate font-hand">{row.item.name}</p>
+                <p className="truncate font-medium">{row.item.name}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {row.expiry ? expiryPhrase(row.expiry, today) : "未设日期"}
-                  {row.item.reminderTime ? ` · ${row.item.reminderTime}` : ""}
+                  {row.expiry && row.item.reminderTime ? ` · ${row.item.reminderTime}` : ""}
                 </p>
               </Link>
               <button
                 type="button"
                 className="inline-flex h-10 shrink-0 items-center rounded-full px-3 text-sm text-primary"
-                onClick={() => setReminderClosed(row.item.id, true, new Date().toISOString())}
+                onClick={storageAction(() => setReminderClosed(row.item.id, true, new Date().toISOString()))}
               >
                 完成
               </button>
@@ -174,10 +178,10 @@ export function ReminderPage() {
             const stock = stockSnapshot(card.item, today);
             const detail = stock.lowStockBasis === "remainingTimes" ? `剩余 ${stock.remainingTimes ?? 0} 次` : `剩余 ${stock.remainingDoseDays ?? 0} 天`;
             return (
-              <Link key={card.item.id} to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
+              <Link key={card.item.id} to={`/items/${card.item.id}`} className="flex items-center gap-3 py-3">
                 <PhotoThumb photoId={card.item.photoId} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-hand">{card.item.name}</span>
+                  <span className="block truncate font-medium">{card.item.name}</span>
                   <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
                 </span>
                 <span className="shrink-0 text-sm text-primary">{detail}</span>
@@ -190,30 +194,30 @@ export function ReminderPage() {
       {showDone && (closed.length > 0 || doneDoses.length > 0) ? (
         <Group title="已完成">
           {closed.map((item) => (
-            <div key={item.id} className="flex items-center gap-3 bg-card px-4 py-3.5">
+            <div key={item.id} className="flex items-center gap-3 py-3">
               <PhotoThumb photoId={item.photoId} />
               <Link to={`/items/${item.id}`} className="min-w-0 flex-1 text-muted-foreground">
-                <p className="truncate font-hand">{item.name}</p>
+                <p className="truncate font-medium">{item.name}</p>
                 <p className="mt-0.5 text-xs">{item.reminderDate ? expiryPhrase(item.reminderDate, today) : "已关闭"}</p>
               </Link>
-              <button type="button" className="inline-flex h-10 items-center px-2 text-sm text-muted-foreground" onClick={() => setReminderClosed(item.id, false, new Date().toISOString())}>
+              <button type="button" className="inline-flex h-10 items-center px-2 text-sm text-muted-foreground" onClick={storageAction(() => setReminderClosed(item.id, false, new Date().toISOString()))}>
                 重新打开
               </button>
             </div>
           ))}
           {doneDoses.map((row) => (
-            <DoseCard key={`${row.item.id}-${row.slot}`} row={row} onTake={() => undefined} onUndo={() => {
-              const result = performUndo(row.item.id, row.slot, today, new Date().toISOString());
+            <DoseCard key={`${row.item.id}-${row.slot}`} row={row} onTake={() => undefined} onUndo={storageAction(async () => {
+              const result = await performUndo(row.item.id, row.slot, today, new Date().toISOString());
               if (!result.ok) toast("没有可撤销的记录");
               else toast("已撤销");
-            }} />
+            })} />
           ))}
         </Group>
       ) : null}
 
       <ExportDialog
         open={exportOpen}
-        title={prompt === "renew" ? "续写日历" : "补写日历"}
+        title="导出日历文件"
         events={queue}
         calendarWarning={db.exports.length > 0}
         onConfirm={() => {
@@ -222,20 +226,20 @@ export function ReminderPage() {
             try {
               const delivery = await downloadIcs(queue, `未央-${today}.ics`);
               if (delivery === "cancelled") {
-                for (const event of queue) markRewrite(event.itemId);
+                await Promise.all([...new Set(queue.map((event) => event.itemId))].map((id) => markRewrite(id)));
                 toast("先不导出");
                 return;
               }
-              recordWritten(queue.map(toExportKey), today, time);
+              await recordWritten(queue.map(toExportKey), today, time);
               toast(delivery === "shared" ? `已交出 ${queue.length} 条日历事件` : `已下载 ${queue.length} 条日历事件`);
             } catch {
-              for (const event of queue) markRewrite(event.itemId);
+              try { await Promise.all([...new Set(queue.map((event) => event.itemId))].map((id) => markRewrite(id))); } catch { toast("没能保存日历状态，请重试。"); return; }
               toast("导出没有完成，可以再试一次");
             }
           })();
         }}
-        onSkip={() => {
-          for (const event of queue) markRewrite(event.itemId);
+        onSkip={async () => {
+          try { await Promise.all([...new Set(queue.map((event) => event.itemId))].map((id) => markRewrite(id))); } catch { toast("没能保存日历状态，请重试。"); return; }
           setExportOpen(false);
           toast("先不导出");
         }}
@@ -246,19 +250,19 @@ export function ReminderPage() {
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="mb-8">
-      <h2 className="mb-2 px-1 text-[13px] font-medium text-muted-foreground">{title}</h2>
-      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">{children}</div>
+    <section className="mb-6">
+      <h2 className="pb-2 text-[15px] font-semibold">{title}</h2>
+      <div className="divide-y divide-border border-y">{children}</div>
     </section>
   );
 }
 
 function ItemCard({ card, today, tone }: { card: HomeCard; today: string; tone: "overdue" | "soon" }) {
   return (
-    <Link to={`/items/${card.item.id}`} className="flex items-center gap-3 bg-card px-4 py-3.5">
+    <Link to={`/items/${card.item.id}`} className="flex items-center gap-3 py-3">
       <PhotoThumb photoId={card.item.photoId} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-hand">{card.item.name}</span>
+        <span className="block truncate font-medium">{card.item.name}</span>
         <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
       </span>
       <span className={tone === "overdue" ? "shrink-0 text-sm text-destructive" : "shrink-0 text-sm"}>{expiryPhrase(card.expiry, today)}</span>
@@ -268,9 +272,9 @@ function ItemCard({ card, today, tone }: { card: HomeCard; today: string; tone: 
 
 function DoseCard({ row, onTake, onUndo }: { row: TodayDose; onTake: () => void; onUndo: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 bg-card px-4 py-3">
+    <div className="flex items-center justify-between gap-3 py-3">
       <Link to={`/items/${row.item.id}`} className="min-w-0">
-        <p className="truncate font-hand">{row.item.name}</p>
+        <p className="truncate font-medium">{row.item.name}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">{row.slot}{row.doseLabel ? ` · ${row.doseLabel}` : ""}</p>
       </Link>
       {row.checkedIn ? (

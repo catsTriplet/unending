@@ -20,6 +20,16 @@ npm run build
 ```
 
 - 日期与库存逻辑在 `src/domain`。改动时覆盖月末、闰年、跨天或重复打卡等相关边界。
-- 平台通知在 `src/reminders`，原生插件位于 `android/app/src/main/java` 和 `ios/App/App`。改动后请按 [README](README.md) 重新同步，说明测试过的设备、权限状态和未验证的场景。
-- AI 接口在 `src/ai`。测试请使用模拟响应，无需真实密钥。
-- Keep each PR focused. Describe the behavior change, include regression tests, and attach anonymized screenshots for UI changes. Specify which platforms you tested.
+- 扫描规则在 `src/scan`，原生识别桥接在 `android/app/src/main/java`。请使用虚构标签覆盖明确到期日、仅生产日期和模糊日期场景。
+- 默认向 `main` 提交扫描版改动。自定义模型、聊天和 iOS 工程的改动请提交到 `ai`。
+- Keep each PR focused. Include regression tests, anonymized screenshots for UI changes and the platforms you tested.
+
+## 扫描流程测试 · Scan smoke test
+
+先运行 `npm run build` 和 `npm run preview`，在另一个终端执行以下命令。按本机安装位置替换 Chrome 路径。
+
+```sh
+CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node scripts/scan-ui-smoke.mjs
+```
+
+测试会模拟相机及文字识别返回值。原生相机和真实包装识别仍需在 Android 设备上验证。
