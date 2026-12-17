@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+  computeExpiry,
   createEmptyItem,
+  MAX_ATTACHMENTS,
+  withAttachments,
   editAffectsExportedCalendar,
   generateEvents,
   kindLabel,
@@ -26,15 +29,22 @@ import {
 } from "@/components/ui/dialog";
 import { ExportDialog } from "@/components/ExportDialog";
 import { ItemForm } from "@/components/ItemForm";
+import { FoodScan } from "@/components/FoodScan";
+import { Capacitor } from "@capacitor/core";
+import { previewNativeReminders, syncNativeReminders, usesNativeReminders } from "@/reminders/native";
 import { useToast } from "@/components/toast";
 
-const KINDS: { kind: ItemKind; text: string }[] = [
-  { kind: "food", text: "开封后再放几天，或包装上的日期" },
-  { kind: "cosmetic", text: "开封后按月计算，或未开封期限" },
-  { kind: "medicine", text: "到期日、你自己的服药时间和剩余库存" },
-  { kind: "appliance", text: "购买后的保修月数，或保修截止日" },
-  { kind: "reminder", text: "一个日期，到了再提醒你" },
-];
+const KINDS: ItemKind[] = ["food", "cosmetic", "medicine", "appliance", "reminder"];
+
+function newDraft(kind: ItemKind): Item {
+  const settings = getSettings();
+  return {
+    ...createEmptyItem(kind, crypto.randomUUID(), new Date().toISOString()),
+    reminderLeads: kind === "reminder" ? [0] : [...settings.reminderLeads],
+    lowStockMode: settings.lowStockMode,
+    lowStockThreshold: settings.lowStockThreshold,
+  };
+}
 
 export function EditPage() {
   const { id } = useParams();
@@ -50,15 +60,10 @@ export function EditPage() {
     if (existing) return structuredClone(existing);
     const kind = new URLSearchParams(window.location.search).get("kind");
     if (kind !== "food" && kind !== "cosmetic" && kind !== "medicine" && kind !== "appliance" && kind !== "reminder") return null;
-    const settings = getSettings();
-    const item = createEmptyItem(kind, crypto.randomUUID(), new Date().toISOString());
-    return {
-      ...item,
-      reminderLeads: [...settings.reminderLeads],
-      lowStockMode: settings.lowStockMode,
-      lowStockThreshold: settings.lowStockThreshold,
-    };
+    return newDraft(kind);
   });
+  const [needsScanDate, setNeedsScanDate] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warnOpen, setWarnOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -77,28 +82,16 @@ export function EditPage() {
     return (
       <div className="grid gap-3">
         <button type="button" onClick={() => navigate(-1)} className="inline-flex h-11 w-fit items-center text-sm text-muted-foreground">返回</button>
-        <p className="text-sm leading-relaxed text-muted-foreground">先选种类。日期都可以之后再改。</p>
+        <p className="text-sm leading-relaxed text-muted-foreground">选择类型</p>
         <div className="mt-4">
-        {KINDS.map((option) => (
+        {KINDS.map((kind) => (
           <button
-            key={option.kind}
+            key={kind}
             type="button"
             className="mb-2.5 flex w-full items-baseline justify-between gap-4 rounded-xl border border-border bg-card px-4 py-4 text-left"
-            onClick={() => {
-              const settings = getSettings();
-              const item = createEmptyItem(option.kind, crypto.randomUUID(), new Date().toISOString());
-              setDraft({
-                ...item,
-                reminderLeads: [...settings.reminderLeads],
-                lowStockMode: settings.lowStockMode,
-                lowStockThreshold: settings.lowStockThreshold,
-              });
-            }}
+            onClick={() => setDraft(newDraft(kind))}
           >
-            <span>
-              <span className="block">{kindLabel(option.kind)}</span>
-              <span className="mt-1 block text-sm text-muted-foreground">{option.text}</span>
-            </span>
+            {kindLabel(kind)}
           </button>
         ))}
         </div>
@@ -111,7 +104,7 @@ export function EditPage() {
     : false;
 
   function prepare(mode: "save" | "export") {
-    if (!draft) return;
+    if (!draft || saving) return;
     const next: Item = {
       ...draft,
       name: draft.name.trim(),
@@ -119,7 +112,7 @@ export function EditPage() {
       notes: draft.notes.trim(),
       updatedAt: new Date().toISOString(),
     };
-    const message = validateItem(next);
+    const message = validateItem(next) ?? (needsScanDate && !computeExpiry(next).effective ? "请手动填入包装到期日。" : null);
     if (message) {
       setError(message);
       return;
@@ -132,17 +125,32 @@ export function EditPage() {
       setWarnOpen(true);
       return;
     }
-    commit(next, mode);
+    void commit(next, mode);
   }
 
-  function commit(item: Item, mode: "save" | "export") {
+  async function commit(item: Item, mode: "save" | "export") {
+    setSaving(true);
     const exportsAfter = baseline
       ? reconcileExportedKeys(baseline, item, db.exports, now.today, now.time)
       : db.exports;
     const events = pendingEvents(generateEvents(item, now.today, now.time), exportsAfter);
-    saveItem(item, now.today, now.time, mode === "save" && events.length > 0);
+    const native = usesNativeReminders(item);
+    saveItem(item, now.today, now.time, !native && mode === "save" && events.length > 0);
+    if (native && previewNativeReminders(item, new Date()).length > 0) {
+      try {
+        const result = await syncNativeReminders(true, item.kind === "medicine");
+        toast(result === "ready" ? "已保存并安排本机提醒"
+          : result === "inexact" ? "已保存并安排提醒，系统可能延后发送"
+          : "已保存。通知未开启，请在系统设置允许通知后重新打开未央。");
+      } catch {
+        toast("已保存。提醒安排失败，请到记录详情重试。");
+      }
+    } else if (mode === "save" || events.length === 0) {
+      toast(mode === "export" ? "已保存。没有新的提醒需要导出" :
+        native ? "已保存。没有未来的提醒时间" : "已保存在这台设备上");
+    }
+    setSaving(false);
     if (mode === "save" || events.length === 0) {
-      toast(mode === "export" ? "已保存。没有新的提醒需要导出" : "已保存在这台设备上");
       navigate(`/items/${item.id}`, { replace: true });
       return;
     }
@@ -154,17 +162,30 @@ export function EditPage() {
     <div className="grid gap-4">
       <div>
         <Link
-          to={id ? `/items/${id}` : draft.kind === "reminder" ? "/reminders" : "/categories"}
+          to={id ? `/items/${id}` : draft.kind === "reminder" ? "/reminders" : "/"}
           className="inline-flex h-11 items-center text-sm text-muted-foreground"
         >
           返回
         </Link>
       </div>
+      {draft.kind === "food" && Capacitor.isNativePlatform() ? (
+        <FoodScan room={MAX_ATTACHMENTS - draft.attachments.length} onApply={(attachments, date) => {
+          setDraft((current) => current ? withAttachments({
+            ...current,
+            packExpiryDate: date ?? current.packExpiryDate,
+          }, [...current.attachments, ...attachments]) : current);
+          setNeedsScanDate(date === null);
+          setError(null);
+        }} />
+      ) : null}
       <ItemForm
         key={draft.id}
         draft={draft}
         today={now.today}
+        editing={Boolean(id)}
         error={error}
+        nativeSave={usesNativeReminders(draft)}
+        saving={saving}
         calendarWarning={calendarWarning}
         onChange={setDraft}
         onSave={() => prepare("save")}
@@ -183,7 +204,7 @@ export function EditPage() {
               className="h-11"
               onClick={() => {
                 setWarnOpen(false);
-                if (pendingItem) commit(pendingItem, pendingMode);
+                if (pendingItem) void commit(pendingItem, pendingMode);
               }}
             >
               继续保存

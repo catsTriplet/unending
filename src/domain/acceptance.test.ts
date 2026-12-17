@@ -17,6 +17,7 @@ import {
 import { calendarPrompt, homeGroups } from "./home";
 import { createEmptyItem } from "./item";
 import { stockSnapshot } from "./stock";
+import { validateItem } from "./validate";
 import type { Item, ItemKind } from "./types";
 
 const TODAY = "2026-06-01";
@@ -431,6 +432,12 @@ describe("plain reminders", () => {
     const events = generateEvents(note, "2026-06-01", "08:00").filter((event) => event.kind === "expiry");
     expect(events.map((event) => `${event.date} ${event.time}`)).toEqual(["2026-06-07 09:00", "2026-06-10 18:30"]);
     expect(events[1]?.title).toBe("未央：交电费 提醒");
+  });
+
+  it.each([null, "25:00"])("saves reminders with time %s and uses the default", (reminderTime) => {
+    const note = item("reminder", { reminderDate: "2026-06-10", reminderTime, reminderLeads: [0] });
+    expect(validateItem(note)).toBeNull();
+    expect(generateEvents(note, TODAY, "08:00")[0]?.time).toBe("09:00");
   });
 
   it("drops a closed reminder from home groups and from new calendar events", () => {

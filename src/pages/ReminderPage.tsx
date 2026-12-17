@@ -13,6 +13,7 @@ import {
   toExportKey,
 } from "@/domain";
 import type { CalendarEvent, HomeCard, TodayDose } from "@/domain";
+import { usesNativeDoseReminders } from "@/reminders/medicineNative";
 import { useNow } from "@/clock";
 import { downloadIcs } from "@/reminders/download";
 import { useDb } from "@/state/hooks";
@@ -40,7 +41,7 @@ export function ReminderPage() {
   const [exportOpen, setExportOpen] = useState(false);
   const groups = homeGroups(db.items, today);
   const soonEnd = addCalendarDays(today, 7);
-  const prompt = calendarPrompt(db.items, db.exports, today, time, db.rewriteIds);
+  const prompt = calendarPrompt(db.items, db.exports, today, time, db.rewriteIds, usesNativeDoseReminders);
   const plain = db.items
     .filter((item) => item.kind === "reminder" && !item.closedAt)
     .map((item) => ({ item, expiry: computeExpiry(item).effective }))

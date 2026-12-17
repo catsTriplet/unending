@@ -27,7 +27,7 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
   if (scope === "category" && !kind) {
     return (
       <div>
-        <Link to="/categories" className="inline-flex h-11 items-center text-sm text-muted-foreground">返回分类</Link>
+        <Link to="/" className="inline-flex h-11 items-center text-sm text-muted-foreground">返回首页</Link>
         <p className="mt-6 text-sm">没有这个分类。</p>
       </div>
     );
@@ -40,7 +40,7 @@ export function ListPage({ scope }: { scope: "all" | "category" }) {
   return (
     <div>
       <div className="mb-3 flex h-11 items-center gap-3">
-        <Link to="/categories" className="inline-flex h-11 shrink-0 items-center text-sm text-muted-foreground">返回</Link>
+        <Link to="/" className="inline-flex h-11 shrink-0 items-center text-sm text-muted-foreground">返回</Link>
         <span className="truncate text-sm text-muted-foreground">{title}</span>
       </div>
       <div className="mb-4 flex gap-4 overflow-x-auto pb-1 text-sm">

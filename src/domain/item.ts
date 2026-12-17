@@ -1,4 +1,5 @@
 import type { Item, ItemKind, LeadDays } from "./types";
+import { DOSE_WEEKDAYS } from "./doseSchedule";
 
 export const DEFAULT_LEADS: LeadDays[] = [3, 0];
 
@@ -29,6 +30,9 @@ export function createEmptyItem(kind: ItemKind, id: string, nowIso: string): Ite
     doseAmount: null,
     doseUnit: null,
     timeSlots: [],
+    doseWeekdays: [...DOSE_WEEKDAYS],
+    doseStartDate: null,
+    doseEndDate: null,
     stock: null,
     lowStockMode: "doseDays",
     lowStockThreshold: 3,

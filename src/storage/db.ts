@@ -122,7 +122,7 @@ export function performCheckIn(id: string, slot: string, today: string, nowIso: 
 
 export function setReminderClosed(id: string, closed: boolean, nowIso: string) {
   const current = snapshot.items.find((item) => item.id === id);
-  if (!current || current.kind !== "reminder") return;
+  if (!current || (current.kind !== "reminder" && current.kind !== "food")) return;
   const next = { ...current, closedAt: closed ? nowIso : null, updatedAt: nowIso };
   emit({
     ...snapshot,

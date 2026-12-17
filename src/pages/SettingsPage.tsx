@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import type { LeadDays } from "@/domain";
 import { useSettings } from "@/state/hooks";
 import { saveSettings } from "@/storage/settings";
-import { BackupPanel } from "@/components/BackupPanel";
+import { CATEGORY_ORDER } from "@/storage/settingsTypes";
+import { kindShortLabel } from "@/domain";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 
@@ -27,8 +28,21 @@ export function SettingsPage() {
       <Link to="/me" className="mb-4 inline-flex h-11 items-center text-sm text-muted-foreground">返回</Link>
 
       <section className="mb-4 rounded-xl border border-border bg-card px-4 py-4">
-        <h2 className="text-xs text-muted-foreground">新建时的提前提醒</h2>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">只影响之后新记的条目。已经记下的不会改。</p>
+        <h2 className="font-hand text-lg">显示分类</h2>
+        <p className="mt-1 text-sm text-muted-foreground">选择在首页和「我的」中显示的分类。</p>
+        {CATEGORY_ORDER.map(kind => (
+          <label key={kind} className="flex min-h-11 items-center gap-3 border-b border-border/70 text-sm last:border-0">
+            <Checkbox checked={settings.visibleCategories.includes(kind)} onCheckedChange={checked =>
+              saveSettings({ ...settings, visibleCategories: checked === true
+                ? [...settings.visibleCategories, kind] : settings.visibleCategories.filter(entry => entry !== kind) })} />
+            <span>{kindShortLabel(kind)}</span>
+          </label>
+        ))}
+      </section>
+
+      <section className="mb-4 rounded-xl border border-border bg-card px-4 py-4">
+        <h2 className="text-xs text-muted-foreground">到期和保修的默认提醒</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">用于新建的食品、化妆品、药品和家电记录。</p>
         <div className="mt-3">
           {LEADS.map((lead) => (
             <label key={lead.value} className="flex min-h-11 items-center gap-3 border-b border-border/70 text-sm">
@@ -65,9 +79,7 @@ export function SettingsPage() {
         </label>
       </section>
 
-      <div className="mt-4">
-        <BackupPanel />
-      </div>
+      <Link to="/me/backup" className="mt-4 flex h-12 items-center rounded-xl border border-border bg-card px-4 text-sm">备份</Link>
     </div>
   );
 }

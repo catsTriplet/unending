@@ -1,4 +1,5 @@
 import { addCalendarDays, daysBetween } from "./date";
+import { doseScheduledOn, hasDosePlan } from "./doseSchedule";
 import { computeExpiry } from "./expiry";
 import { generateEvents, pendingEvents, writtenDoseHorizonDays } from "./events";
 import { findCheckIn } from "./checkin";
@@ -63,6 +64,7 @@ export function homeGroups(items: readonly Item[], today: string): HomeGroups {
         item.doseAmount != null && item.doseUnit
           ? `${formatDose(item.doseAmount)}${item.doseUnit}`
           : "";
+      if (!doseScheduledOn(item, today)) continue;
       for (const slot of uniqueTimeSlots(item.timeSlots)) {
         todayDoses.push({
           item,
@@ -109,10 +111,6 @@ export function sortForList(items: readonly Item[]): Item[] {
   });
 }
 
-function dosePlan(item: Item): boolean {
-  return item.kind === "medicine" && item.timeSlots.length > 0 && item.doseAmount != null && item.doseAmount > 0 && Boolean(item.doseUnit);
-}
-
 /**
  * 补写: reminders were never written, an export was skipped or only partly written.
  * 续写: a dose window was written and fewer than 3 days of it remain.
@@ -124,19 +122,21 @@ export function calendarPrompt(
   today: string,
   nowTime: string,
   rewriteItemIds: readonly string[] = [],
+  excludeDose: (item: Item) => boolean = () => false,
 ): CalendarPrompt {
   let rewrite = false;
   let renew = false;
 
   for (const item of items) {
-    const events = generateEvents(item, today, nowTime);
+    const doseIsLocal = excludeDose(item);
+    const events = generateEvents(item, today, nowTime).filter((event) => !doseIsLocal || event.kind !== "dose");
     const pending = pendingEvents(events, exported);
     if (pending.some((event) => event.kind === "expiry")) rewrite = true;
     const stockPending = pending.some((event) => event.kind === "stock");
     const stockExported = exported.some((key) => key.itemId === item.id && key.kind === "stock");
     if (stockPending && !stockExported) rewrite = true;
 
-    if (!dosePlan(item)) {
+    if (doseIsLocal || !hasDosePlan(item) || (item.doseEndDate && item.doseEndDate < today)) {
       if (rewriteItemIds.includes(item.id) && pending.length > 0) rewrite = true;
       continue;
     }

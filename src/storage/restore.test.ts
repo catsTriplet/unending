@@ -58,7 +58,7 @@ describe("local restore", () => {
       items: [incoming],
       exports: [],
       rewriteIds: [],
-      settings: { reminderLeads: [7, 0], lowStockMode: "doseDays", lowStockThreshold: 5 },
+      settings: { visibleCategories: ["appliance"], reminderLeads: [7, 0], lowStockMode: "doseDays", lowStockThreshold: 5 },
       exportedAt: "2026-06-02T00:00:00.000Z",
     });
     const parsed = parseBackup(file);
@@ -75,6 +75,7 @@ describe("local restore", () => {
     expect(db.getSnapshot().items.map((item) => item.name)).toEqual(["电扇"]);
     expect(db.getSnapshot().items[0]?.attachments[0]?.name).toBe("收据.jpg");
     expect(settings.getSettings().reminderLeads).toEqual([7, 0]);
+    expect(settings.getSettings().visibleCategories).toEqual(["appliance"]);
     expect(settings.getSettings().lowStockThreshold).toBe(5);
     expect(JSON.parse(memory.get("weiyang:items") ?? "[]")[0].name).toBe("电扇");
   });

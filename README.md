@@ -1,82 +1,62 @@
-# 未央
+# 未央 · Weiyang
 
-个人用的到期、服药和保修提醒。用来记下开封食品、化妆品、药品和家电保修，并看到过期、今天要吃的时间和库存不足。
+[English](README.en.md) · [Android 预览版](https://github.com/catsTriplet/unending/releases/tag/v1.0.0-preview.1) · [更新与计划](CHANGELOG.md) · [参与开发](CONTRIBUTING.md)
 
-数据和界面先在浏览器里跑，也可以装进 Android 应用。数据留在本机。界面分成首页、提醒、分类和我的。它是以后微信小程序的计算和界面草稿，不是小程序工程。
+开封的牛奶还能放几天？今天早上的药吃过了吗？未央把到期日、服药计划和普通待办放在同一页。无需注册，手动记录和本机日期识别都不需要 AI 密钥。
 
-## 运行
+| 今日待办 | 提醒 | 药箱 |
+| :---: | :---: | :---: |
+| ![今日待办和物品分类](docs/screenshots/home.png) | ![服药、到期和普通提醒](docs/screenshots/reminders.png) | ![服药打卡和库存](docs/screenshots/medicine.png) |
 
-```bash
-npm install
-npm run dev
-```
+以上为移动尺寸的 Web 界面，使用虚构数据。当前界面为简体中文。
 
-开发服务器默认在 [http://127.0.0.1:4317](http://127.0.0.1:4317)。
+## 试一试
 
-```bash
-npm test
-npm run build
-```
+1. 从首页点 **＋**，选择食品，拍摄包装或从相册选图。日期较小时，可先框选标签。Android 使用 ML Kit，iPhone 使用 Vision 在本机识别。
+2. 对照包装确认日期，识别不清就手填或用日历选择。录入开封日期和开封后天数后，可同时参考包装期限。请自行核对，识别结果可能出错。
+3. 添加药品后底部会出现 **药箱**。按星期、时段和起止日期设置计划，打卡会扣减库存，当天可撤销。普通提醒可选今天、明天或自定义日期。
 
-## 浏览器里能做什么
-
-- 添加、编辑、删除四类记录，刷新后还在（`localStorage`）。
-- 按开封天数、日历月、包装日期计算到期日，也可以改成自己的日期。
-- 药品可以记每次用量、每天的时间、当前库存和「已吃」。同一天同一个时间不能记两次，当天可以撤销。
-- 首页分成已过期、今日要吃、即将到期、库存不足；没有内容的分组不显示。
-- 「保存并导出日历」会先把记录存到本机，再下载 ICS 文件。文件里是一条条 `VEVENT`。用系统日历打开后才能提醒。
-- 「仅保存」不导出。没导出、或服药提醒的 14 天窗口剩余不足 3 天时，首页会提示补写或续写。
-- 照片可选，只作认物品用，长边压到 1280 像素以内，单独存在浏览器的 IndexedDB 里。照片不会改到期日。
-
-## 浏览器里做不到、小程序里才会有的
-
-微信小程序版计划用系统日历，一键写入提醒。这个浏览器原型不能调用 `wx.addPhoneCalendar`，也没有通用的「直接写入系统日历」接口。改过或删除记录后，已经进日历的旧事件不会自动消失，需要自己在日历里删。
-
-## Android
-
-同一套界面用 Capacitor 包进 Android WebView。应用显示名是 **未央**。
-
-| | |
+| 平台 | 运行与提醒 |
 | --- | --- |
-| applicationId | `app.unending.weiyang` |
-| minSdk | 26（Android 8.0） |
-| targetSdk / compileSdk | 37 |
-| 本机地址 | `https://localhost`（Capacitor 的应用内站点，不是对外服务器） |
+| Android 8+ | 下载预览 APK，包名为 `app.unending.weiyang.preview`，与开发包数据隔离。使用调试证书签名，关闭调试，仅供试用。 |
+| iOS 16+ | 从源码用 Xcode 运行。服药通知最多预排 28 天，额度不足时优先近期时段，重新打开会刷新。 |
+| Web | 本地运行，可导出 ICS 后手动导入日历。修改记录不会删除已导入的事件。 |
 
-记录放在这个 WebView 自己的 `localStorage` 里，照片放在同一个来源的 IndexedDB 里。Capacitor 打开了 DOM storage，关掉应用再打开还在。卸载应用会清掉。Android 的自动备份不可靠，要留底用应用里的「导出备份」。
+移动端的食品到期、普通提醒和服药计划使用本机通知，请允许通知权限。其他类型可导出日历。系统省电或权限限制可能导致延迟，请勿将本应用作为唯一的用药保障。
 
-调试包用 Gradle 自带的 debug 密钥签名，一般在 `~/.android/debug.keystore`，别名 `androiddebugkey`。这一版没有配置正式签名，不要拿去上架。
+## 数据与可选 AI
 
-构建需要 Node.js 24 或更新（Capacitor CLI 9 的要求），以及 Android SDK。`ANDROID_HOME` 里要有 platform 37（目录一般是 `platforms/android-37` 或 `platforms/android-37.2`）和 build-tools 36 或更新。也可以在 `android/local.properties` 里写 `sdk.dir`。这个文件不进仓库。
+- 记录保存在当前设备。通过 **我的 → 备份** 导出物品、设置与照片索引。JSON 不含照片文件，请另存原图。备份可能包含私人信息，请妥善保管。聊天历史保存在本机 IndexedDB，聊天与密钥不随物品备份导出。卸载或清除数据前请先备份。
+- **我的 → AI 设置** 接受兼容 OpenAI Chat Completions 的 HTTPS 地址（如 `https://api.example.com/v1`）、模型 ID 和自己的 API Key。图片识别需支持图片输入的模型，可单独填写模型 ID。
+- 发送聊天时，近期对话会发给所选服务。选择 AI 识别时，所选图片或裁剪区域会发给该服务，可能产生费用。请核对服务地址和图片内容。
+- Android 使用 Keystore 保护密钥，iOS 使用 Keychain。浏览器仅在内存保留密钥，刷新后需重填，服务端需允许跨域请求。
 
-```bash
-npm install
-npm test
+## 从源码运行
+
+安装 Node.js 24，在项目根目录执行以下命令，然后打开 [本地页面](http://127.0.0.1:4317)。
+
+```sh
+npm ci
+npm run dev -- --host 127.0.0.1
+```
+
+**Android** 使用 JDK 21 或兼容版本、Android SDK 37 和 Build Tools 36。设置 `ANDROID_HOME` 或在 `android/local.properties` 指定 `sdk.dir`。
+
+```sh
 npm run android:debug
+# 输出 android/app/build/outputs/apk/debug/app-debug.apk
+# 单独构建预览版
+npm run android:sync
+./android/gradlew -p android :app:assemblePreview
 ```
 
-`android:debug` 会先做网页构建，再 `cap sync android`，然后 `./gradlew assembleDebug`。APK 在：
+**iOS** 使用 macOS、Xcode 和 iOS 模拟器运行时。运行以下命令后选择 App scheme 和 iPhone 模拟器。真机需选择自己的签名团队并开启开发者模式。
 
-`android/app/build/outputs/apk/debug/app-debug.apk`
-
-拷到手机后允许安装未知来源，或：
-
-```bash
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```sh
+npm run ios:sync
+npm run ios:open
 ```
 
-改了网页之后要重新 `npm run android:debug`，同步才会进安装包。
+修改 Web 代码后请重新执行对应平台的 sync。更多测试步骤见[贡献指南](CONTRIBUTING.md)。
 
-返回键先关掉打开的对话框，再回到上一页。已经在最开始的页面时，两秒内再按一次才退出。
-
-在 API 36 模拟器里看过这一版：四个标签、记一笔、返回都在，关掉进程再打开，记下的条目还在。
-
-照片仍是认物品用，最多 8 张，长边压到 1280，不是图片或原图超过 12MB 会拒绝。在手机上点「拍照或从相册选择」会问拍照还是相册。拍照需要相机权限。相册走系统照片选择器。不会识别照片。
-
-导出备份和日历文件会打开系统分享。JSON 交给文件或云盘，ICS 交给日历或文件应用。这里仍然不能直接写入系统日历。
-
-要在电脑上检查 WebView，把 `capacitor.config.ts` 里的 `android.webContentsDebuggingEnabled` 设成 `true` 再重新打包，然后用 Chrome 的 `chrome://inspect`。默认关掉，避免调试口暴露本机记录。
-
-## 不在这一版里
-
-账号、同步、分享、广告、会员、识别照片、用药建议、后台服务、iOS、微信小程序。正式签名也还没有。系统分享只用来保存备份和日历文件。
+项目代码采用 [MIT](LICENSE)。霞鹜文楷子集遵循 [SIL OFL 1.1](public/fonts/OFL.txt)，其他第三方组件沿用各自许可证。

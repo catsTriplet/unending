@@ -42,7 +42,7 @@ describe("backup format", () => {
       items: [medicine(), reminder],
       exports: [{ itemId: "med-1", kind: "dose", date: "2026-06-01", time: "20:00" }],
       rewriteIds: ["rem-1"],
-      settings: { reminderLeads: [7], lowStockMode: "remainingTimes", lowStockThreshold: 2 },
+      settings: { visibleCategories: [], reminderLeads: [7], lowStockMode: "remainingTimes", lowStockThreshold: 2 },
       exportedAt: NOW,
     });
     expect(file.format).toBe("weiyang-backup");
@@ -66,7 +66,7 @@ describe("backup format", () => {
     expect(med?.attachments).toEqual(medicine().attachments);
     expect(med?.photoId).toBe("photo-med");
     expect(parsed.backup.items.find((item) => item.kind === "reminder")?.reminderDate).toBe("2026-06-10");
-    expect(parsed.backup.settings).toEqual({ reminderLeads: [7], lowStockMode: "remainingTimes", lowStockThreshold: 2 });
+    expect(parsed.backup.settings).toEqual({ visibleCategories: [], reminderLeads: [7], lowStockMode: "remainingTimes", lowStockThreshold: 2 });
     expect(parsed.backup.exports).toEqual([{ itemId: "med-1", kind: "dose", date: "2026-06-01", time: "20:00" }]);
     expect(parsed.backup.rewriteIds).toEqual(["rem-1"]);
     expect(parsed.backup.attachmentCount).toBe(2);
@@ -116,6 +116,7 @@ describe("backup format", () => {
     expect(empty.ok).toBe(true);
     if (!empty.ok) return;
     expect(empty.backup.items).toEqual([]);
+    expect(empty.backup.settings.visibleCategories).toEqual(DEFAULT_SETTINGS.visibleCategories);
     expect(empty.backup.settings.reminderLeads).toEqual([0]);
   });
 });

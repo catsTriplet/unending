@@ -1,7 +1,8 @@
 import type { CheckInRecord, Item } from "./types";
+import { doseScheduledOn } from "./doseSchedule";
 import { roundQty } from "./stock";
 
-export type CheckInFailure = "not-today" | "duplicate" | "unknown-slot" | "missing-dose" | "not-medicine";
+export type CheckInFailure = "not-today" | "duplicate" | "unknown-slot" | "outside-schedule" | "missing-dose" | "not-medicine";
 
 export type CheckInResult =
   | { ok: true; item: Item; notice: "recorded" | "stock-empty" }
@@ -28,6 +29,7 @@ export function checkIn(
 ): CheckInResult {
   if (item.kind !== "medicine") return { ok: false, reason: "not-medicine" };
   if (localDate !== today) return { ok: false, reason: "not-today" };
+  if (!doseScheduledOn(item, localDate) || item.closedAt) return { ok: false, reason: "outside-schedule" };
   if (!item.timeSlots.includes(timeSlot)) return { ok: false, reason: "unknown-slot" };
   if (item.doseAmount == null || item.doseAmount <= 0 || !item.doseUnit) {
     return { ok: false, reason: "missing-dose" };

@@ -1,4 +1,4 @@
-import { createEmptyItem, normalizeAttachments } from "@/domain";
+import { createEmptyItem, isDateString, isValidTime, normalizeAttachments, normalizeDoseWeekdays } from "@/domain";
 import type { ExportKey, Item, ItemKind, LeadDays } from "@/domain";
 
 function isKind(value: unknown): value is ItemKind {
@@ -48,11 +48,14 @@ export function normalizeItem(raw: unknown): Item | null {
     photoId: attachments[0]?.id ?? null,
     reminderLeads: Array.isArray(value.reminderLeads) ? leads : blank.reminderLeads,
     timeSlots: Array.isArray(value.timeSlots) ? value.timeSlots.filter((slot) => typeof slot === "string") : [],
+    doseWeekdays: normalizeDoseWeekdays(value.doseWeekdays),
+    doseStartDate: typeof value.doseStartDate === "string" && isDateString(value.doseStartDate) ? value.doseStartDate : null,
+    doseEndDate: typeof value.doseEndDate === "string" && isDateString(value.doseEndDate) ? value.doseEndDate : null,
     checkIns: Array.isArray(value.checkIns) ? value.checkIns.filter(isCheckIn) : [],
     lowStockMode: value.lowStockMode === "remainingTimes" ? "remainingTimes" : "doseDays",
     lowStockThreshold: typeof value.lowStockThreshold === "number" ? value.lowStockThreshold : 3,
     reminderDate: typeof value.reminderDate === "string" ? value.reminderDate : null,
-    reminderTime: typeof value.reminderTime === "string" ? value.reminderTime : null,
+    reminderTime: typeof value.reminderTime === "string" && isValidTime(value.reminderTime) ? value.reminderTime : null,
     closedAt: typeof value.closedAt === "string" ? value.closedAt : null,
     createdAt,
     updatedAt,

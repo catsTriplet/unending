@@ -1,7 +1,12 @@
+import { Capacitor } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
+import { previewNativeReminders, syncNativeReminders, usesNativeReminders } from "@/reminders/native";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   computeExpiry,
+  doseScheduledOn,
+  doseScheduleLabel,
   expiryPhrase,
   formatChineseDate,
   formatDose,
@@ -17,7 +22,7 @@ import { deletePhoto } from "@/photos/db";
 import { downloadIcs } from "@/reminders/download";
 import { useDb } from "@/state/hooks";
 import { findCheckIn } from "@/domain";
-import { markRewrite, performCheckIn, performUndo, recordWritten, removeItem } from "@/storage/db";
+import { markRewrite, performCheckIn, performUndo, recordWritten, removeItem, setReminderClosed } from "@/storage/db";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -52,6 +57,7 @@ export function DetailPage() {
   }
 
   const expiry = computeExpiry(item);
+  const nativePlan = usesNativeReminders(item) ? previewNativeReminders(item, new Date()) : null;
   const stock = stockSnapshot(item, today);
   const exported = db.exports.filter((key) => key.itemId === item.id);
   const pending = pendingEvents(generateEvents(item, today, time), db.exports);
@@ -97,7 +103,22 @@ export function DetailPage() {
       </section>
 
       <section className="grid gap-2 rounded-xl border border-border bg-card px-4 py-4 text-sm">
-        <Fact label="提醒" value={leads || "不生成到期日提醒"} />
+        <Fact label="提醒" value={item.kind === "food" && item.closedAt ? "已用完" : leads || "不生成到期日提醒"} />
+        {nativePlan?.length ? (
+          <>
+            <Fact label={item.kind === "medicine" ? "接下来的服药提醒" : "计划时间"} value={nativePlan.map((plan) => `${plan.date} ${plan.time}`).join("、")} />
+            <Button variant="outline" onClick={() => {
+              void syncNativeReminders(true, item.kind === "medicine").then((status) => toast(status === "ready" ? "本机提醒已安排"
+                : status === "inexact" ? "提醒已安排，系统可能延后发送" : "请在系统设置允许未央发送通知"))
+                .catch(() => toast("提醒安排失败，请重试"));
+            }}>重新安排本机提醒</Button>
+            {Capacitor.getPlatform() === "android" && (
+              <Button variant="ghost" onClick={() => {
+                void LocalNotifications.changeExactNotificationSetting().catch(() => toast("请在系统设置检查闹钟和提醒权限"));
+              }}>设置准点提醒权限</Button>
+            )}
+          </>
+        ) : null}
         <Fact label="已导出" value={`${exported.length} 条`} />
         <Fact label="还未导出" value={`${pending.length} 条`} />
         {item.notes ? <Fact label="备注" value={item.notes} /> : null}
@@ -126,7 +147,14 @@ export function DetailPage() {
 
       {item.kind === "medicine" ? (
         <section className="grid gap-3 rounded-xl border border-border bg-card px-4 py-4">
-          <h2 className="font-semibold">库存和今天</h2>
+          <h2 className="font-semibold">服药和库存</h2>
+          {item.timeSlots.length ? (
+            <>
+              <Fact label="服药日期" value={doseScheduleLabel(item) || "未选择星期"} />
+              <Fact label="开始日期" value={item.doseStartDate ? showDate(item.doseStartDate) : "未限定"} />
+              <Fact label="结束日期" value={item.doseEndDate ? showDate(item.doseEndDate) : "未限定"} />
+            </>
+          ) : null}
           <Fact label="填写的到期日" value={showDate(item.typedExpiryDate)} />
           <Fact label="开封日" value={showDate(item.openedDate)} />
           <Fact label="开封后天数" value={item.openedPlusDays == null ? "—" : `${item.openedPlusDays} 天`} />
@@ -147,7 +175,9 @@ export function DetailPage() {
           />
           <div className="grid gap-2">
             {uniqueTimeSlots(item.timeSlots).length === 0 ? (
-              <p className="text-sm text-muted-foreground">没有填写每天的时间。</p>
+              <p className="text-sm text-muted-foreground">没有填写服药时间。</p>
+            ) : !doseScheduledOn(item, today) || item.closedAt ? (
+              <p className="text-sm text-muted-foreground">今天没有安排服药。</p>
             ) : (
               uniqueTimeSlots(item.timeSlots).map((slot) => {
                 const done = Boolean(findCheckIn(item, today, slot));
@@ -194,7 +224,7 @@ export function DetailPage() {
               })
             )}
           </div>
-          <Button variant="outline" className="h-11" onClick={openExport}>续写日历</Button>
+          <Button variant="outline" className="h-11" onClick={openExport}>导出日历文件</Button>
         </section>
       ) : (
         <Button variant="outline" className="h-11" onClick={openExport}>导出未写入的提醒</Button>
@@ -205,12 +235,26 @@ export function DetailPage() {
           预计用完日现在是 {formatChineseDate(stock.expectedEmptyDate)}。以前导出的日历事件还停在旧日期，不会自动改期。若要更新，请在系统日历里删掉旧事件，再点续写。
         </p>
       ) : null}
+      {item.kind === "medicine" && nativePlan && exported.some((entry) => entry.kind === "dose") ? (
+        <p className="text-sm text-muted-foreground">如果之前已经把服药提醒导入系统日历，可以在日历里删除旧事件，避免同时收到两份提醒。</p>
+      ) : null}
       {exported.length > 0 ? (
         <p className="text-sm leading-relaxed text-muted-foreground">
           改时间、改日期或删除这条记录时，已经写入系统日历的未来事件不会自动取消，需要你在日历里手动删除。
         </p>
       ) : null}
 
+      {item.kind === "food" ? (
+        <Button variant="outline" className="h-11" onClick={() => {
+          setReminderClosed(item.id, !item.closedAt, new Date().toISOString());
+          if (!usesNativeReminders(item)) {
+            toast(item.closedAt ? "已恢复" : "已标记用完");
+            return;
+          }
+          void syncNativeReminders().then(() => toast(item.closedAt ? "已恢复" : "已用完，本机提醒已取消"))
+            .catch(() => toast("记录已更新，本机提醒同步失败"));
+        }}>{item.closedAt ? "恢复这条记录" : "标记用完"}</Button>
+      ) : null}
       <Button variant="destructive" className="h-11" onClick={() => setDeleteOpen(true)}>删除</Button>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
@@ -230,7 +274,10 @@ export function DetailPage() {
                 if (item.photoId) photoIds.add(item.photoId);
                 for (const photoId of photoIds) void deletePhoto(photoId).catch(() => undefined);
                 removeItem(item.id);
-                toast("已从本机删除");
+                if (usesNativeReminders(item)) {
+                  void syncNativeReminders().then(() => toast("已删除并取消本机提醒"))
+                    .catch(() => toast("记录已删除，本机提醒同步失败"));
+                } else toast("已从本机删除");
                 navigate("/items", { replace: true });
               }}
             >
