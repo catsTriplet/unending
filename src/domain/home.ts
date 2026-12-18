@@ -57,6 +57,7 @@ export function homeGroups(items: readonly Item[], today: string): HomeGroups {
     else if (expiry && expiry >= today && expiry <= upcomingEnd) upcoming.push(built);
 
     if (item.kind === "medicine") {
+      if (expiry && expiry < today) continue;
       const stock = stockSnapshot(item, today);
       if (stock.lowStock) lowStock.push(built);
       const doseLabel =
@@ -137,7 +138,7 @@ export function calendarPrompt(
     const stockExported = exported.some((key) => key.itemId === item.id && key.kind === "stock");
     if (stockPending && !stockExported) rewrite = true;
 
-    if (!dosePlan(item)) {
+    if (!dosePlan(item) || !events.some(event => event.kind === "dose")) {
       if (rewriteItemIds.includes(item.id) && pending.length > 0) rewrite = true;
       continue;
     }
@@ -145,7 +146,7 @@ export function calendarPrompt(
     const horizon = writtenDoseHorizonDays(exported, item.id, today);
     if (horizon === null) {
       if (pending.some((event) => event.kind === "dose")) rewrite = true;
-    } else if (horizon < 3) {
+    } else if (horizon < 3 && events.some(event => event.kind === "dose" && event.date > addCalendarDays(today, horizon))) {
       renew = true;
     } else {
       const coveredThrough = addCalendarDays(today, horizon);

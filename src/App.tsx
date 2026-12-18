@@ -1,3 +1,4 @@
+import { NativeReminders } from "@/native/NativeReminders";
 import { useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { BackupPanel } from "@/components/BackupPanel";
@@ -18,6 +19,7 @@ export default function App() {
   return (
     <ToastProvider>
       <NativeChrome />
+      <NativeReminders />
       <Shell>
         <ScrollToTop />
         <Routes>

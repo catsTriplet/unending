@@ -33,6 +33,6 @@ describe("home calendar", () => {
       doseAmount: 1, doseUnit: "片", stock: 1, timeSlots: ["08:00"],
       lowStockMode: "doseDays" as const, lowStockThreshold: 3,
     };
-    expect(reminderHints(homeGroups([plain, med], today), "rewrite")).toEqual(["待服药", "库存不足", "普通提醒", "日历待导出"]);
+    expect(reminderHints(homeGroups([plain, med], today), "rewrite")).toEqual(["库存不足", "日历待导出"]);
   });
 });

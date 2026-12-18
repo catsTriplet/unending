@@ -28,7 +28,7 @@ android {
     buildTypes {
         scanPreview {
             applicationIdSuffix ".scan"
-            versionNameSuffix ".0-preview.2"
+            versionNameSuffix ".0-preview.3"
             debuggable false
             signingConfig signingConfigs.debug
             matchingFallbacks = ["release"]
@@ -42,7 +42,7 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("scanPreview")) { variant ->
-        variant.outputs.each { output -> output.versionCode.set(8) }
+        variant.outputs.each { output -> output.versionCode.set(9) }
     }
 }
 

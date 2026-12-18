@@ -16,8 +16,13 @@ export function timeLocal(now = new Date()): string {
 export function useNow(): { today: string; time: string; iso: string } {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(timer);
+    const refresh = () => setNow(new Date());
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
   return { today: todayLocal(now), time: timeLocal(now), iso: now.toISOString() };
 }

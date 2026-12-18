@@ -137,5 +137,5 @@ try {
   socket?.close();
   if (browser.exitCode === null && browser.signalCode === null) browser.kill();
   await exited;
-  await rm(profile, { recursive: true, force: true });
+  await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });
 }

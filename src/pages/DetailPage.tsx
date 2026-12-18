@@ -1,3 +1,5 @@
+import { androidReminders } from "@/native/NativeReminders";
+import { DoseAction } from "@/components/DoseAction";
 import { SpecimenHeading, specimenTextAction } from "@/components/SpecimenPage";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -17,7 +19,7 @@ import { useNow } from "@/clock";
 import { downloadIcs } from "@/reminders/download";
 import { useDb } from "@/state/hooks";
 import { findCheckIn } from "@/domain";
-import { markRewrite, performCheckIn, performUndo, recordWritten, removeItem, setItemArchived } from "@/storage/db";
+import { markRewrite, recordWritten, removeItem, setItemArchived } from "@/storage/db";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -89,7 +91,11 @@ export function DetailPage() {
       <section className="border-y border-border/80 py-4">
         <p className="text-sm text-muted-foreground">{item.kind === "appliance" ? "保修截止日" : item.kind === "reminder" ? "提醒日期" : "到期日"}</p>
         <p className="mt-1 text-[1.75rem] font-semibold tracking-tight">{expiry.effective ? formatChineseDate(expiry.effective) : "未设置"}</p>
-        <p className="mt-1 text-sm">{expiryPhrase(expiry.effective, today)}</p>
+        <p className="mt-1 text-sm">
+          {item.kind === "reminder" && expiry.effective
+            ? `${expiry.effective === today ? "今天" : "提醒时间"} · ${item.reminderTime || "09:00"}`
+            : expiryPhrase(expiry.effective, today)}
+        </p>
         {expiry.overridden && expiry.computed ? (
           <p className="mt-2 text-sm text-muted-foreground">按规则原本是 {formatChineseDate(expiry.computed)}，你改成了上面的日期。</p>
         ) : null}
@@ -97,8 +103,10 @@ export function DetailPage() {
 
       <dl className="grid gap-2 border-b pb-4 text-sm">
         <Fact label="提醒" value={leads || "不生成到期日提醒"} />
-        <Fact label="已导出" value={`${exported.length} 条`} />
-        <Fact label="还未导出" value={`${pending.length} 条`} />
+        {(!androidReminders || exported.length > 0) && <>
+          <Fact label="日历已导出" value={`${exported.length} 条`} />
+          <Fact label="日历未导出" value={`${pending.length} 条`} />
+        </>}
         {item.notes ? <Fact label="备注" value={item.notes} /> : null}
         {item.kind === "food" ? (
           <>
@@ -145,7 +153,9 @@ export function DetailPage() {
             }
           />
           <div className="grid gap-2">
-            {uniqueTimeSlots(item.timeSlots).length === 0 ? (
+            {expiry.effective && expiry.effective < today ? (
+              <p role="alert" className="text-sm font-semibold text-destructive">药品已过期，已暂停服药提醒和打卡。请核对药品及日历中已导出的提醒。</p>
+            ) : uniqueTimeSlots(item.timeSlots).length === 0 ? (
               <p className="text-sm text-muted-foreground">没有填写每天的时间。</p>
             ) : (
               uniqueTimeSlots(item.timeSlots).map((slot) => {
@@ -156,38 +166,7 @@ export function DetailPage() {
                       <p className="font-medium">{slot}</p>
                       <p className="text-xs text-muted-foreground">{done ? "今天已记下" : "今天还没记"}</p>
                     </div>
-                    {done ? (
-                      <Button
-                        variant="outline"
-                        className="h-10 bg-background"
-                        onClick={storageAction(async () => {
-                          const result = await performUndo(item.id, slot, today, new Date().toISOString());
-                          if (!result.ok) toast("没有可撤销的记录");
-                          else toast(result.restored > 0 ? `已撤销，库存加回 ${formatDose(result.restored)}${item.doseUnit ?? ""}` : "已撤销");
-                        })}
-                      >
-                        撤销
-                      </Button>
-                    ) : (
-                      <Button
-                        className="h-10"
-                        onClick={storageAction(async () => {
-                          const result = await performCheckIn(item.id, slot, today, new Date().toISOString());
-                          if (!result.ok) {
-                            toast(result.reason === "duplicate" ? "这个时间今天已经记过" : result.reason === "not-today" ? "只能记今天的" : "这次没记上");
-                            return;
-                          }
-                          if (result.notice === "stock-empty") toast("已记下。库存已经是 0");
-                          else if (result.item.stock == null) toast("已记下这一次");
-                          else {
-                            const deducted = result.item.checkIns.at(-1)?.deductedDose ?? 0;
-                            toast(`已记下这一次，库存减去 ${formatDose(deducted)}${result.item.doseUnit ?? ""}`);
-                          }
-                        })}
-                      >
-                        已吃
-                      </Button>
-                    )}
+                    <DoseAction item={item} slot={slot} today={today} done={done} />
                   </div>
                 );
               })

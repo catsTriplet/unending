@@ -1,4 +1,5 @@
 import { addCalendarDays, addMinutes, daysBetween } from "./date";
+import { findCheckIn } from "./checkin";
 import { computeExpiry } from "./expiry";
 import { formatDose } from "./format";
 import { stockSnapshot, uniqueTimeSlots } from "./stock";
@@ -72,6 +73,7 @@ export function generateEvents(item: Item, today: string, nowTime: string): Cale
       const date = addCalendarDays(expiry, -lead);
       if (date < today) continue;
       const time = item.kind === "reminder" && lead === 0 && item.reminderTime ? item.reminderTime : EXPIRY_EVENT_TIME;
+      if (date === today && time <= nowTime) continue;
       events.push(makeEvent(item, "expiry", date, time, 30));
     }
   }
@@ -86,7 +88,9 @@ export function generateEvents(item: Item, today: string, nowTime: string): Cale
   if (canDose) {
     for (let offset = 0; offset < DOSE_WINDOW_DAYS; offset += 1) {
       const date = addCalendarDays(today, offset);
+      if (expiry && date > expiry) break;
       for (const slot of uniqueTimeSlots(item.timeSlots)) {
+        if (findCheckIn(item, date, slot)) continue;
         if (date === today && slot <= nowTime) continue;
         events.push(makeEvent(item, "dose", date, slot, 15));
       }
@@ -94,7 +98,8 @@ export function generateEvents(item: Item, today: string, nowTime: string): Cale
   }
 
   const stock = stockSnapshot(item, today);
-  if (stock.expectedEmptyDate && stock.expectedEmptyDate >= today) {
+  if (stock.expectedEmptyDate && (!expiry || stock.expectedEmptyDate <= expiry) &&
+      (stock.expectedEmptyDate > today || (stock.expectedEmptyDate === today && STOCK_EVENT_TIME > nowTime))) {
     events.push(makeEvent(item, "stock", stock.expectedEmptyDate, STOCK_EVENT_TIME, 30));
   }
 

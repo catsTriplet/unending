@@ -194,10 +194,11 @@ describe("medicine stock, check-in, and low stock", () => {
     expect(undoYesterday).toEqual({ ok: false, reason: "not-today" });
   });
 
-  it("allows check-in when stock is below one dose and clamps stock to zero", () => {
+  it("requires confirmation below one dose and clamps stock to zero", () => {
     const scarce = medicine();
     scarce.stock = 0.4;
-    const taken = checkIn(scarce, TODAY, "20:00", TODAY, "2026-06-01T20:00:00.000Z");
+    expect(checkIn(scarce, TODAY, "20:00", TODAY, "2026-06-01T20:00:00.000Z")).toEqual({ ok: false, reason: "insufficient-stock" });
+    const taken = checkIn(scarce, TODAY, "20:00", TODAY, "2026-06-01T20:00:00.000Z", true);
     expect(taken.ok).toBe(true);
     if (!taken.ok) return;
     expect(taken.notice).toBe("stock-empty");
@@ -310,13 +311,13 @@ describe("dose calendar window", () => {
     expect(events.some((event) => event.kind === "dose")).toBe(true);
   });
 
-  it("does not drop dose events after check-in, and moves only the computed stock event", () => {
+  it("omits a checked-in dose without dropping later events", () => {
     const before = generateEvents(medicine(), TODAY, "07:00");
     const taken = checkIn(medicine(), TODAY, "08:00", TODAY, "2026-06-01T08:00:00.000Z");
     if (!taken.ok) throw new Error("check-in failed");
     const after = generateEvents(taken.item, TODAY, "07:00");
     expect(after.filter((event) => event.kind === "dose").map(eventKey)).toEqual(
-      before.filter((event) => event.kind === "dose").map(eventKey),
+      before.filter((event) => event.kind === "dose").slice(1).map(eventKey),
     );
     expect(before.find((event) => event.kind === "stock")?.date).toBe(addCalendarDays(TODAY, 13));
     expect(after.find((event) => event.kind === "stock")?.date).toBe(addCalendarDays(TODAY, 13));
@@ -368,8 +369,11 @@ describe("home groups and calendar prompt", () => {
     const groups = homeGroups([overdue, dueToday, dueIn7, dueIn8, med], TODAY);
     expect(groups.overdue.map((card) => card.item.id).sort()).toEqual(["med", "over"]);
     expect(groups.upcoming.map((card) => card.item.id)).toEqual(["today", "soon"]);
-    expect(groups.todayDoses.map((row) => `${row.slot}:${row.checkedIn}`)).toEqual(["08:00:true", "20:00:false"]);
-    expect(groups.lowStock.map((card) => card.item.id)).toEqual(["med"]);
+    expect(groups.todayDoses).toEqual([]);
+    expect(groups.lowStock).toEqual([]);
+    const active = homeGroups([{ ...med, typedExpiryDate: TODAY }], TODAY);
+    expect(active.todayDoses.map(row => row.checkedIn)).toEqual([true, false]);
+    expect(active.lowStock.map(card => card.item.id)).toEqual(["med"]);
   });
 
   it("asks to backfill when nothing was written, and to renew only inside the last 3 days", () => {

@@ -1,3 +1,4 @@
+import { androidReminders } from "@/native/NativeReminders";
 import { SpecimenSection } from "@/components/SpecimenPage";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -65,7 +66,8 @@ export function ItemForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    onExport();
+    if (androidReminders) onSave();
+    else onExport();
   }
 
   function setLead(lead: LeadDays, on: boolean) {
@@ -123,7 +125,7 @@ export function ItemForm({
       {draft.kind === "reminder" ? (
         <Section title="什么时候提醒" hint="日期可以之后再填。未设日期时只保存记录，不生成提醒。">
           <DateInput label="日期（可选）" value={draft.reminderDate} onChange={(reminderDate) => onChange({ ...draft, reminderDate })} />
-          {expiry.effective ? <Field label="时间（可选）" hint="留空时，日历文件里的时间默认为上午 9 点。">
+          {expiry.effective ? <Field label="时间（可选）" hint="留空时默认为上午 9 点。">
             <Input className={inputClass} type="time" value={draft.reminderTime ?? ""} onChange={(event) => onChange({ ...draft, reminderTime: event.target.value ? event.target.value.slice(0, 5) : null })} />
           </Field> : null}
         </Section>
@@ -379,7 +381,9 @@ export function ItemForm({
       {error ? <p ref={errorRef} className="text-sm text-destructive">{error}</p> : null}
 
       <div className="grid gap-2 pb-2">
-        {draft.kind === "reminder" && !expiry.effective ? (
+        {androidReminders ? (
+          <Button type="submit" className="h-12 text-base">{draft.kind === "reminder" ? "保存提醒" : "保存记录"}</Button>
+        ) : draft.kind === "reminder" && !expiry.effective ? (
           <Button type="button" className="h-12 text-base" onClick={onSave}>保存提醒</Button>
         ) : <>
           <Button type="submit" className="h-12 text-base">保存并导出日历文件</Button>

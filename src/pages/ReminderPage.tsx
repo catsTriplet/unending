@@ -1,3 +1,5 @@
+import { DoseAction } from "@/components/DoseAction";
+import { androidReminders, ReminderStatus } from "@/native/NativeReminders";
 import { SpecimenHeading, specimenChoice, specimenTextAction } from "@/components/SpecimenPage";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -18,7 +20,7 @@ import { useNow } from "@/clock";
 import { downloadIcs } from "@/reminders/download";
 import { useDb } from "@/state/hooks";
 import { PhotoThumb } from "@/components/PhotoThumb";
-import { markRewrite, performCheckIn, performUndo, recordWritten, setReminderClosed } from "@/storage/db";
+import { markRewrite, recordWritten, setReminderClosed } from "@/storage/db";
 import { ExportDialog } from "@/components/ExportDialog";
 import { useStorageAction, useToast } from "@/components/toast";
 
@@ -41,7 +43,7 @@ export function ReminderPage() {
   const [exportOpen, setExportOpen] = useState(false);
   const groups = homeGroups(db.items, today);
   const soonEnd = addCalendarDays(today, 7);
-  const prompt = calendarPrompt(db.items, db.exports, today, time, db.rewriteIds);
+  const prompt = androidReminders ? null : calendarPrompt(db.items, db.exports, today, time, db.rewriteIds);
   const plain = db.items
     .filter((item) => item.kind === "reminder" && !item.closedAt)
     .map((item) => ({ item, expiry: computeExpiry(item).effective }))
@@ -84,12 +86,13 @@ export function ReminderPage() {
     <div>
       <SpecimenHeading title="提醒" context="提醒" description="到期、服药和普通提醒。"
         action={<Link to="/items/new?kind=reminder" className={specimenTextAction}>新建提醒</Link>} className="mb-4" />
+      {androidReminders && <ReminderStatus />}
       <button type="button" onClick={openExport} className="mb-6 flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3.5 text-left">
         <span className="text-sm">{prompt === "renew" ? "可导出下一段服药提醒" : prompt === "rewrite" ? "有提醒还没导出" : "导出日历文件"}</span>
         <span className="text-sm font-medium text-primary">{prompt ? "导出文件" : "导出"}</span>
       </button>
 
-      <p className="-mt-3 mb-3 text-xs text-muted-foreground">本版通过日历文件导出，不会直接发送系统通知。</p>
+      <p className="-mt-3 mb-3 text-xs text-muted-foreground">{androidReminders ? "日历导出可选，同时开启可能重复提醒。" : "网页版请导入日历文件接收提醒。"}</p>
       <div className="mb-4 flex gap-1 overflow-x-auto">
         {FILTERS.map((option) => (
           <button
@@ -121,21 +124,7 @@ export function ReminderPage() {
       {showDoses && doseRows.length > 0 ? (
         <Group title="今日要吃">
           {doseRows.map((row) => (
-            <DoseCard
-              key={`${row.item.id}-${row.slot}`}
-              row={row}
-              onTake={storageAction(async () => {
-                const result = await performCheckIn(row.item.id, row.slot, today, new Date().toISOString());
-                if (!result.ok) toast(result.reason === "duplicate" ? "这个时间今天已经记过" : "这次没记上");
-                else if (result.notice === "stock-empty") toast("已记下。库存已经是 0");
-                else toast("已记下这一次");
-              })}
-              onUndo={storageAction(async () => {
-                const result = await performUndo(row.item.id, row.slot, today, new Date().toISOString());
-                if (!result.ok) toast("没有可撤销的记录");
-                else toast("已撤销");
-              })}
-            />
+            <DoseCard key={`${row.item.id}-${row.slot}`} row={row} today={today} />
           ))}
         </Group>
       ) : null}
@@ -157,7 +146,7 @@ export function ReminderPage() {
                 <p className="truncate font-medium">{row.item.name}</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {row.expiry ? expiryPhrase(row.expiry, today) : "未设日期"}
-                  {row.expiry && row.item.reminderTime ? ` · ${row.item.reminderTime}` : ""}
+                  {row.expiry ? ` · ${row.item.reminderTime || "09:00"}` : ""}
                 </p>
               </Link>
               <button
@@ -206,11 +195,7 @@ export function ReminderPage() {
             </div>
           ))}
           {doneDoses.map((row) => (
-            <DoseCard key={`${row.item.id}-${row.slot}`} row={row} onTake={() => undefined} onUndo={storageAction(async () => {
-              const result = await performUndo(row.item.id, row.slot, today, new Date().toISOString());
-              if (!result.ok) toast("没有可撤销的记录");
-              else toast("已撤销");
-            })} />
+            <DoseCard key={`${row.item.id}-${row.slot}`} row={row} today={today} />
           ))}
         </Group>
       ) : null}
@@ -265,23 +250,19 @@ function ItemCard({ card, today, tone }: { card: HomeCard; today: string; tone: 
         <span className="block truncate font-medium">{card.item.name}</span>
         <span className="mt-0.5 block text-xs text-muted-foreground">{kindShortLabel(card.item.kind)}</span>
       </span>
-      <span className={tone === "overdue" ? "shrink-0 text-sm text-destructive" : "shrink-0 text-sm"}>{expiryPhrase(card.expiry, today)}</span>
+      <span className={tone === "overdue" ? "shrink-0 text-sm text-destructive" : "shrink-0 text-sm"}>{expiryPhrase(card.expiry, today)}{tone === "overdue" && card.item.kind === "medicine" ? " · 已暂停" : ""}</span>
     </Link>
   );
 }
 
-function DoseCard({ row, onTake, onUndo }: { row: TodayDose; onTake: () => void; onUndo: () => void }) {
+function DoseCard({ row, today }: { row: TodayDose; today: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-3">
       <Link to={`/items/${row.item.id}`} className="min-w-0">
         <p className="truncate font-medium">{row.item.name}</p>
         <p className="mt-0.5 text-xs text-muted-foreground">{row.slot}{row.doseLabel ? ` · ${row.doseLabel}` : ""}</p>
       </Link>
-      {row.checkedIn ? (
-        <button type="button" onClick={onUndo} className="inline-flex h-10 items-center rounded-full px-3 text-sm text-muted-foreground">撤销</button>
-      ) : (
-        <button type="button" onClick={onTake} className="inline-flex h-10 items-center rounded-full bg-primary px-3.5 text-sm text-primary-foreground">已吃</button>
-      )}
+      <DoseAction item={row.item} slot={row.slot} today={today} done={row.checkedIn} />
     </div>
   );
 }

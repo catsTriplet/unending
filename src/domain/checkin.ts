@@ -1,7 +1,8 @@
 import type { CheckInRecord, Item } from "./types";
+import { computeExpiry } from "./expiry";
 import { roundQty } from "./stock";
 
-export type CheckInFailure = "not-today" | "duplicate" | "unknown-slot" | "missing-dose" | "not-medicine";
+export type CheckInFailure = "not-today" | "duplicate" | "unknown-slot" | "missing-dose" | "not-medicine" | "expired" | "insufficient-stock" | "archived";
 
 export type CheckInResult =
   | { ok: true; item: Item; notice: "recorded" | "stock-empty" }
@@ -25,9 +26,13 @@ export function checkIn(
   timeSlot: string,
   today: string,
   checkedAt: string,
+  confirmLowStock = false,
 ): CheckInResult {
   if (item.kind !== "medicine") return { ok: false, reason: "not-medicine" };
   if (localDate !== today) return { ok: false, reason: "not-today" };
+  if (item.closedAt) return { ok: false, reason: "archived" };
+  const expiry = computeExpiry(item).effective;
+  if (expiry && expiry < today) return { ok: false, reason: "expired" };
   if (!item.timeSlots.includes(timeSlot)) return { ok: false, reason: "unknown-slot" };
   if (item.doseAmount == null || item.doseAmount <= 0 || !item.doseUnit) {
     return { ok: false, reason: "missing-dose" };
@@ -40,6 +45,7 @@ export function checkIn(
   if (stock != null) {
     const available = Math.max(0, stock);
     if (available < item.doseAmount) {
+      if (!confirmLowStock) return { ok: false, reason: "insufficient-stock" };
       deducted = roundQty(available);
       stock = 0;
       notice = "stock-empty";

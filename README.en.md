@@ -1,6 +1,6 @@
 # Weiyang · Everyday inventory
 
-[中文](README.md) · [Android preview](https://github.com/catsTriplet/unending/releases/tag/v1.0.0-preview.2) · [Contributing](CONTRIBUTING.md)
+[中文](README.md) · [Android releases](https://github.com/catsTriplet/unending/releases) · [Contributing](CONTRIBUTING.md)
 
 Photograph a label, verify the expiry date and see what needs attention today or in the next seven days. Track food, cosmetics, medicines, appliance warranties and everyday reminders. No account or API key is required. The interface is in Simplified Chinese.
 
@@ -15,11 +15,12 @@ Screenshots use fictional records.
 1. On Android 8+, open **未央扫描** and tap **拍照添加**. Capture the date and its label together, or pick a gallery photo. Android uses bundled ML Kit OCR on the device. The Web preview supports manual dates only.
 2. Verify the suggested date before saving. A single clear expiry label can prefill the field. If the packaging only shows a production date or contains ambiguous dates, select the correct date yourself.
 3. Search names and notes in **标本册**, filter by category or expiry, and track stock and daily medication check-ins.
-4. Export an ICS file under **提醒**, import it into your calendar and check its alerts. This edition does not schedule native notifications. Edits do not update imported events. Keep independent reminders for critical medication.
+4. Starting with Preview 3, Android schedules notifications on save. Allow notifications and check exact alarm access under **提醒**. Undated reminders stay in the app. Expired medication no longer generates dose alerts.
+5. On the Web and Preview 2, export an ICS file and import it into a calendar. Imported events do not update automatically and can duplicate native alerts. Power saving and permissions may delay alerts. Keep independent reminders for critical medication.
 
 ## Editions and storage
 
-The Android preview uses the ID `app.unending.weiyang.scan` and a debug signing certificate with debugging disabled. It installs separately from previous editions, including 未央扫描试用 2. Keep previous installations until you have verified the migration.
+The Android preview uses the ID `app.unending.weiyang.scan` and a debug signing certificate with debugging disabled. Preview 3 can update the signed Preview 2 build. It installs separately from 未央扫描试用 2. Keep previous installations until you have verified the migration.
 
 Records and photos stay on the device. Under **我的 → 备份与恢复**, export records and settings as JSON. Backups include photo references only. Keep original images separately. Restoring replaces existing records.
 

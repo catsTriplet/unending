@@ -26,9 +26,25 @@ export function dateStrip(today: string, selected: string) {
 
 export function reminderHints(groups: HomeGroups, calendar: CalendarPrompt) {
   return [
-    groups.todayDoses.some((dose) => !dose.checkedIn) ? "待服药" : null,
     groups.lowStock.length ? "库存不足" : null,
-    [...groups.overdue, ...groups.upcoming].some(({ item }) => item.kind === "reminder") ? "普通提醒" : null,
+    groups.upcoming.some(({ item, daysUntilExpiry }) => item.kind === "reminder" && daysUntilExpiry) ? "近期提醒" : null,
     calendar === "renew" ? "日历待续写" : calendar === "rewrite" ? "日历待导出" : null,
   ].filter((label): label is string => label !== null);
+}
+
+export function agenda(items: readonly Item[], groups: HomeGroups, today: string) {
+  const tasks = groups.todayDoses.map(dose => ({
+    item: dose.item, date: today, time: dose.slot, done: dose.checkedIn, detail: dose.doseLabel,
+  }));
+  for (const item of items) {
+    if (item.kind !== "reminder") continue;
+    const date = computeExpiry(item).effective;
+    if (!date || date > today || (item.closedAt && date !== today)) continue;
+    tasks.push({
+      item, date, time: item.reminderTime || "09:00", done: Boolean(item.closedAt),
+      detail: date < today ? `逾期 · ${date.slice(5)}` : "提醒",
+    });
+  }
+  return tasks.sort((a, b) => Number(a.done) - Number(b.done) ||
+    a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 }

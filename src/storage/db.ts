@@ -155,11 +155,11 @@ export function markRewrite(id: string) {
   }));
 }
 
-export function performCheckIn(id: string, slot: string, today: string, nowIso: string) {
+export function performCheckIn(id: string, slot: string, today: string, nowIso: string, confirmLowStock = false) {
   return commit<CheckInResult | { ok: false; reason: "missing" }>((current) => {
     const item = current.items.find((entry) => entry.id === id);
     if (!item) return { value: { ok: false, reason: "missing" } };
-    const value = checkIn(item, today, slot, today, nowIso);
+    const value = checkIn(item, today, slot, today, nowIso, confirmLowStock);
     return {
       next: value.ok ? { ...current, items: current.items.map((entry) => (entry.id === id ? value.item : entry)) } : undefined,
       value,
